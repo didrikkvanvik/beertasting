@@ -139,14 +139,16 @@ const Wheel = ({ guests, rotation, spin, winnerId }: WheelProps) => {
   const background = `conic-gradient(${guests
     .map((_, index) => `${sliceColor(index, count)} ${index * slice}deg ${(index + 1) * slice}deg`)
     .join(', ')})`
-  const avatarSize = count <= 8 ? 'md' : 'sm'
+  // As big as the slices allow: photos are the point of the wheel.
+  const avatarSize = count <= 7 ? 'lg' : count <= 12 ? 'md' : 'sm'
+  const avatarClass = count <= 6 ? 'size-20 text-2xl' : count > 7 && count <= 12 ? 'size-12' : undefined
 
   const spinStyle = spin
     ? ({ '--spin-from': `${spin.from}deg`, '--spin-to': `${rotation}deg`, animationDelay: `${spin.delayMs}ms` } as CSSProperties)
     : { transform: `rotate(${rotation}deg)` }
 
   return (
-    <div className="relative size-[min(80vw,340px)]" aria-hidden="true">
+    <div className="relative size-[min(88vw,380px)]" aria-hidden="true">
       <div className="absolute -inset-2 rounded-full bg-gold-500/10 blur-xl" />
       <div
         className={cn('relative size-full rounded-full border-4 border-gold-500/70 shadow-2xl', spin && 'animate-roulette')}
@@ -160,19 +162,19 @@ const Wheel = ({ guests, rotation, spin, winnerId }: WheelProps) => {
               style={{ transform: `translateX(-50%) rotate(${index * slice}deg)` }}
             />
             <span
-              className="absolute inset-0 flex justify-center pt-[9%]"
+              className="absolute inset-0 flex justify-center pt-[6%]"
               style={{ transform: `rotate(${(index + 0.5) * slice}deg)` }}
             >
               <span
                 className={cn(
                   'flex flex-col items-center gap-1 transition duration-500',
-                  winnerId && (winnerId === guest.id ? 'scale-125' : 'opacity-35'),
+                  winnerId && (winnerId === guest.id ? 'scale-110' : 'opacity-35'),
                 )}
               >
                 <Avatar
                   participant={guest}
                   size={avatarSize}
-                  className={cn(winnerId === guest.id && 'ring-gold-400')}
+                  className={cn(avatarClass, winnerId === guest.id && 'ring-gold-400')}
                 />
                 {count <= 12 && (
                   <span className="max-w-16 truncate text-[11px] leading-none font-medium text-snow">{guest.name}</span>
@@ -181,7 +183,7 @@ const Wheel = ({ guests, rotation, spin, winnerId }: WheelProps) => {
             </span>
           </span>
         ))}
-        <span className="absolute inset-[38%] rounded-full border-2 border-gold-500/60 bg-pine-900 shadow-inner" />
+        <span className="absolute inset-[41%] rounded-full border-2 border-gold-500/60 bg-pine-900 shadow-inner" />
       </div>
       {/* Pointer */}
       <span className="absolute -top-3 left-1/2 size-0 -translate-x-1/2 border-x-[13px] border-t-[22px] border-x-transparent border-t-gold-400 drop-shadow-lg" />
@@ -223,8 +225,8 @@ const ShotScreen = ({ winner, onDone }: { winner: Participant; onDone: () => voi
       <h2 id="shot-title" className="relative mt-8 animate-verdict font-display text-6xl leading-none font-semibold tracking-tight text-gold-400 [animation-delay:1300ms]">
         Ta en shot!
       </h2>
-      <div className="relative mt-5 flex animate-verdict items-center gap-3 [animation-delay:1550ms]">
-        <Avatar participant={winner} size="md" />
+      <div className="relative mt-6 flex animate-verdict flex-col items-center gap-3 [animation-delay:1550ms]">
+        <Avatar participant={winner} size="xl" className="ring-4 ring-gold-400" />
         <p className="text-lg text-snow">Hjulet har talt, {winner.name}.</p>
       </div>
       <Button size="lg" className="relative mt-10 w-full max-w-xs animate-verdict [animation-delay:2000ms]" onClick={onDone}>

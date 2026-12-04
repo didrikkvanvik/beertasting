@@ -15,6 +15,7 @@ import { useCountUpWhen } from '../../lib/useCountUp'
 import type { Beer, Participant, Rating } from '../../lib/types'
 import { GuessCard } from './GuessCard'
 import { GuessVerdict } from './GuessVerdict'
+import { MyPhoto } from './LobbyScreen'
 import { NudgeBanner } from './NudgeBanner'
 import { computeProgress } from '../../lib/nudges'
 
@@ -56,6 +57,12 @@ export const TastingScreen = ({ data, me }: TastingScreenProps) => {
         rated={myProgress?.rated ?? false}
         noted={myProgress?.noted ?? false}
       />
+
+      {!me.avatar_path && (
+        <Card className="py-5">
+          <MyPhoto me={me} />
+        </Card>
+      )}
 
       <Card className="pt-6">
         <BeerHero beer={beer} total={data.beers.length} hidden={data.session.blind && !beer.revealed} />
