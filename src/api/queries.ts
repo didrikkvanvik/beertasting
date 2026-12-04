@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { getSupabase } from '../lib/supabase'
-import type { Beer, Decoy, Guess, Participant, Rating, Session } from '../lib/types'
+import type { Beer, Decoy, Guess, Nudge, Participant, Rating, Session } from '../lib/types'
 
 /** Query keys, one per table, so realtime events can invalidate precisely. */
 export const queryKeys = {
@@ -11,6 +11,7 @@ export const queryKeys = {
   ratings: ['ratings'] as const,
   guesses: ['guesses'] as const,
   decoys: ['decoys'] as const,
+  nudges: ['nudges'] as const,
   admin: (key: string) => ['admin', key] as const,
 }
 
@@ -59,12 +60,12 @@ export const useRatingsQuery = () =>
 
 /**
  * Reads a "Gjett ølen" table. Falls back to an empty list when the table is
- * missing (migration 0003 not run yet), so the rest of the evening still works.
+ * missing (its migration not run yet), so the rest of the evening still works.
  */
-const selectOptional = async <T>(table: 'guesses' | 'decoys'): Promise<T[]> => {
+const selectOptional = async <T>(table: 'guesses' | 'decoys' | 'nudges'): Promise<T[]> => {
   const { data, error } = await getSupabase().from(table).select('*')
   if (error) {
-    console.warn(`Fant ikke ${table} (er 0003_guesses.sql kjørt?)`, error.message)
+    console.warn(`Fant ikke tabellen ${table} (er migreringene kjørt?)`, error.message)
     return []
   }
   return (data ?? []) as T[]
@@ -72,6 +73,9 @@ const selectOptional = async <T>(table: 'guesses' | 'decoys'): Promise<T[]> => {
 
 export const useGuessesQuery = () =>
   useQuery({ queryKey: queryKeys.guesses, queryFn: () => selectOptional<Guess>('guesses'), refetchInterval: POLL_MS })
+
+export const useNudgesQuery = () =>
+  useQuery({ queryKey: queryKeys.nudges, queryFn: () => selectOptional<Nudge>('nudges'), refetchInterval: POLL_MS })
 
 export const useDecoysQuery = () =>
   useQuery({ queryKey: queryKeys.decoys, queryFn: () => selectOptional<Decoy>('decoys'), refetchInterval: POLL_MS })
@@ -93,6 +97,7 @@ const TABLE_KEYS = {
   ratings: queryKeys.ratings,
   guesses: queryKeys.guesses,
   decoys: queryKeys.decoys,
+  nudges: queryKeys.nudges,
 } as const
 
 /** Subscribes to Supabase realtime and refetches whichever table changed. */
@@ -128,11 +133,12 @@ export const useTastingData = () => {
   const ratings = useRatingsQuery()
   const guesses = useGuessesQuery()
   const decoys = useDecoysQuery()
+  const nudges = useNudgesQuery()
 
   const queries = [session, beers, participants, ratings]
   const error = queries.find((query) => query.error)?.error ?? null
 
-  if (session.data && beers.data && participants.data && ratings.data && guesses.data && decoys.data) {
+  if (session.data && beers.data && participants.data && ratings.data && guesses.data && decoys.data && nudges.data) {
     return {
       status: 'ready' as const,
       session: session.data,
@@ -141,6 +147,7 @@ export const useTastingData = () => {
       ratings: ratings.data,
       guesses: guesses.data,
       decoys: decoys.data,
+      nudges: nudges.data,
     }
   }
 

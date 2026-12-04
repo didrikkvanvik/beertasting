@@ -53,6 +53,14 @@ export interface Guess {
   updated_at: string
 }
 
+/** The admin's reminder to one guest about the beer being tasted (migration 0005). */
+export interface Nudge {
+  id: string
+  participant_id: string
+  beer_id: string
+  created_at: string
+}
+
 /** A "lure øl": shown only as a guess option, never tasted or rated. */
 export interface Decoy {
   id: string

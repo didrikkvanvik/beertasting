@@ -15,6 +15,8 @@ import { useCountUpWhen } from '../../lib/useCountUp'
 import type { Beer, Participant, Rating } from '../../lib/types'
 import { GuessCard } from './GuessCard'
 import { GuessVerdict } from './GuessVerdict'
+import { NudgeBanner } from './NudgeBanner'
+import { computeProgress } from '../../lib/nudges'
 
 const COMMENT_MAX = 280
 
@@ -43,9 +45,18 @@ export const TastingScreen = ({ data, me }: TastingScreenProps) => {
     : null
 
   const guessOptions = [...data.beers, ...data.decoys]
+  const [myProgress] = computeProgress([me], data.ratings, beer.id)
 
   return (
     <div className="flex flex-col gap-4">
+      <NudgeBanner
+        nudges={data.nudges}
+        participantId={me.id}
+        beer={beer}
+        rated={myProgress?.rated ?? false}
+        noted={myProgress?.noted ?? false}
+      />
+
       <Card className="pt-6">
         <BeerHero beer={beer} total={data.beers.length} hidden={data.session.blind && !beer.revealed} />
         {beer.revealed && average !== null && (
