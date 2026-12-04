@@ -5,6 +5,7 @@ import { Die } from '../../components/Die'
 import { computeAwards, computeBeerStats, type Award } from '../../lib/awards'
 import { beerMeta, formatScore, joinNames } from '../../lib/format'
 import { cn } from '../../lib/cn'
+import { StatsSection } from './StatsSection'
 
 interface ResultsViewProps {
   data: TastingData
@@ -54,7 +55,12 @@ export const ResultsView = ({ data }: ResultsViewProps) => {
         ))}
       </ol>
 
-      {allRevealed && awards.length > 0 && <Leaderboard data={data} />}
+      {allRevealed && awards.length > 0 && (
+        <>
+          <Leaderboard data={data} />
+          <StatsSection data={data} />
+        </>
+      )}
     </div>
   )
 }

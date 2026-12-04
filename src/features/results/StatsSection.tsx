@@ -1,0 +1,372 @@
+import type { PropsWithChildren } from 'react'
+import type { TastingData } from '../../api/queries'
+import { Avatar } from '../../components/Avatar'
+import { Card, Eyebrow } from '../../components/Card'
+import { Die } from '../../components/Die'
+import { cn } from '../../lib/cn'
+import { formatAbv, formatScore } from '../../lib/format'
+import {
+  computeAbvPoints,
+  computeBeerSpread,
+  computeDistribution,
+  computeFunFacts,
+  computeJudgeDeltas,
+  correlation,
+  type AbvPoint,
+  type BeerSpread,
+  type JudgeDelta,
+} from '../../lib/stats'
+import type { Beer } from '../../lib/types'
+
+/** Position on the 1–6 dice scale as a percentage (1 → 0 %, 6 → 100 %). */
+const scalePercent = (score: number): number => ((score - 1) / 5) * 100
+
+/** Signed number with a real minus sign, e.g. "+0,8" / "−0,5". */
+const formatSigned = (value: number): string =>
+  `${value >= 0 ? '+' : '−'}${formatScore(Math.abs(value))}`
+
+/**
+ * Charts and fun facts shown once every award is out. All charts are plain
+ * HTML/SVG (no chart library) and every value is also available as text.
+ */
+export const StatsSection = ({ data }: { data: TastingData }) => {
+  const spread = computeBeerSpread(data.beers, data.ratings)
+  if (spread.length === 0) return null
+
+  const distribution = computeDistribution(data.ratings)
+  const judges = computeJudgeDeltas(data.participants, data.beers, data.ratings)
+  const abvPoints = computeAbvPoints(data.beers, data.ratings)
+  const facts = computeFunFacts(data.participants, data.ratings)
+  const beersInOrder = [...data.beers].sort((a, b) => a.position - b.position)
+
+  return (
+    <section aria-labelledby="stats-title" className="flex flex-col gap-4 animate-rise">
+      <div className="mt-4 text-center">
+        <Eyebrow>For de nysgjerrige</Eyebrow>
+        <h2 id="stats-title" className="mt-2 font-display text-3xl font-black">
+          Kveldens statistikk
+        </h2>
+      </div>
+
+      <FunFacts facts={facts} />
+      <ChartCard title="Snitt per øl" description="Prikken er snittet, streken viser laveste til høyeste terningkast.">
+        <BeerAverageChart stats={spread} />
+      </ChartCard>
+      <ChartCard title="Terningfordeling" description="Hvor mange ganger hver side av terningen ble kastet.">
+        <DistributionChart counts={distribution} />
+      </ChartCard>
+      <ChartCard title="Hvem ga hva?" description="Alle terningkast, rad for rad.">
+        <ScoreHeatmap data={data} beers={beersInOrder} />
+      </ChartCard>
+      {judges.length > 1 && (
+        <ChartCard title="Dommer mot gjengen" description="Hvor mange øyne over eller under snittet hver dommer lå i gjennomsnitt.">
+          <JudgeChart judges={judges} />
+        </ChartCard>
+      )}
+      {abvPoints.length >= 3 && (
+        <ChartCard title="Gir sterkere øl høyere score?" description="Alkoholprosent mot snittscore. Tallet i prikken er ølnummeret.">
+          <AbvScatter points={abvPoints} />
+        </ChartCard>
+      )}
+    </section>
+  )
+}
+
+const ChartCard = ({ title, description, children }: PropsWithChildren<{ title: string; description: string }>) => (
+  <Card>
+    <h3 className="font-display text-xl font-bold">{title}</h3>
+    <p className="mt-1 text-sm text-pine-300">{description}</p>
+    <div className="mt-5">{children}</div>
+  </Card>
+)
+
+// ----------------------------------------------------------------- fun facts
+
+const FunFacts = ({ facts }: { facts: ReturnType<typeof computeFunFacts> }) => (
+  <ul className="grid grid-cols-2 gap-3">
+    {facts.map((fact) => (
+      <li key={fact.id} className="rounded-3xl border border-white/8 bg-pine-800/70 p-4">
+        <p className="text-2xl" aria-hidden="true">
+          {fact.emoji}
+        </p>
+        <p className="mt-2 text-xs font-semibold tracking-wider text-gold-400 uppercase">{fact.label}</p>
+        <p className="mt-1 font-display text-xl leading-tight font-black break-words">{fact.value}</p>
+        <p className="mt-1 text-xs text-pine-300">{fact.detail}</p>
+      </li>
+    ))}
+  </ul>
+)
+
+// ------------------------------------------------------- average per beer
+
+const BeerAverageChart = ({ stats }: { stats: BeerSpread[] }) => (
+  <div>
+    <ol className="flex flex-col gap-4">
+      {stats.map((stat) => {
+        const average = stat.average ?? 0
+        const min = stat.min ?? average
+        const max = stat.max ?? average
+        return (
+          <li key={stat.beer.id} title={`${stat.beer.name}: snitt ${formatScore(average)} (${min}–${max})`}>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="truncate font-medium">{stat.beer.name}</span>
+              <span className="shrink-0 font-display text-lg font-black text-snow">{formatScore(average)}</span>
+            </div>
+            <span className="sr-only">{`Snitt ${formatScore(average)}, lavest ${min}, høyest ${max}.`}</span>
+            <div aria-hidden="true" className="relative mt-1.5 h-4">
+              <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/10" />
+              {/* Data-driven positions have to be inline styles. */}
+              <div
+                className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gold-500/35"
+                style={{ left: `${scalePercent(min)}%`, width: `${scalePercent(max) - scalePercent(min)}%` }}
+              />
+              <div
+                className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold-400 ring-2 ring-pine-800"
+                style={{ left: `${scalePercent(average)}%` }}
+              />
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+    <ScaleAxis />
+  </div>
+)
+
+const ScaleAxis = () => (
+  <div aria-hidden="true" className="relative mt-3 h-4 text-xs text-pine-300">
+    {[1, 2, 3, 4, 5, 6].map((value) => (
+      <span key={value} className="absolute -translate-x-1/2" style={{ left: `${scalePercent(value)}%` }}>
+        {value}
+      </span>
+    ))}
+  </div>
+)
+
+// ----------------------------------------------------------- distribution
+
+const DistributionChart = ({ counts }: { counts: number[] }) => {
+  const max = Math.max(1, ...counts)
+  return (
+    <ol className="grid grid-cols-6 items-end gap-2">
+      {counts.map((count, index) => (
+        <li key={index} className="flex flex-col items-center gap-1.5" title={`${index + 1}: ${count} stk`}>
+          <span className="sr-only">{`Terning ${index + 1}: ${count} ganger`}</span>
+          <span aria-hidden="true" className="text-sm font-semibold">
+            {count}
+          </span>
+          <div aria-hidden="true" className="flex h-32 w-full items-end">
+            <div
+              className={cn('w-full rounded-t-md bg-gold-500', count === 0 && 'bg-white/10')}
+              style={{ height: `${Math.max((count / max) * 100, 2)}%` }}
+            />
+          </div>
+          <Die value={index + 1} className="size-8" />
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+// ---------------------------------------------------------------- heatmap
+
+/** One-hue sequential scale: brighter gold = higher score. */
+const CELL_TONE: Record<number, string> = {
+  1: 'bg-gold-500/10 text-snow',
+  2: 'bg-gold-500/25 text-snow',
+  3: 'bg-gold-500/40 text-snow',
+  4: 'bg-gold-500/60 text-pine-950',
+  5: 'bg-gold-500/80 text-pine-950',
+  6: 'bg-gold-400 text-pine-950',
+}
+
+const ScoreHeatmap = ({ data, beers }: { data: TastingData; beers: Beer[] }) => {
+  const scoreOf = (participantId: string, beerId: string) =>
+    data.ratings.find((rating) => rating.participant_id === participantId && rating.beer_id === beerId)?.score
+
+  const raters = data.participants.filter((participant) =>
+    data.ratings.some((rating) => rating.participant_id === participant.id),
+  )
+
+  return (
+    <div>
+      <div className="-mx-2 overflow-x-auto px-2">
+        <table className="w-full border-separate border-spacing-1 text-center text-sm">
+          <caption className="sr-only">Terningkast per deltaker og øl</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="text-left text-xs font-medium text-pine-300">
+                <span className="sr-only">Deltaker</span>
+              </th>
+              {beers.map((beer) => (
+                <th key={beer.id} scope="col" className="min-w-8 text-xs font-semibold text-pine-300">
+                  <span aria-hidden="true">#{beer.position}</span>
+                  <span className="sr-only">{beer.name}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {raters.map((participant) => (
+              <tr key={participant.id}>
+                <th scope="row" className="pr-1 text-left font-medium">
+                  <span className="flex items-center gap-2">
+                    <Avatar participant={participant} size="xs" />
+                    <span className="max-w-20 truncate">{participant.name}</span>
+                  </span>
+                </th>
+                {beers.map((beer) => {
+                  const score = scoreOf(participant.id, beer.id)
+                  return (
+                    <td
+                      key={beer.id}
+                      className={cn(
+                        'h-9 rounded-lg font-display text-base font-black',
+                        score ? CELL_TONE[score] : 'text-pine-300/50',
+                      )}
+                    >
+                      {score ?? <span aria-label="Ikke ratet">–</span>}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mt-4 flex items-center justify-center gap-1 text-xs text-pine-300" aria-hidden="true">
+        <span className="mr-1">Lav</span>
+        {[1, 2, 3, 4, 5, 6].map((score) => (
+          <span key={score} className={cn('grid size-6 place-items-center rounded-md font-semibold', CELL_TONE[score])}>
+            {score}
+          </span>
+        ))}
+        <span className="ml-1">Høy</span>
+      </div>
+      <BeerKey beers={beers} />
+    </div>
+  )
+}
+
+/** Maps beer numbers used in compact charts to names. */
+const BeerKey = ({ beers }: { beers: Beer[] }) => (
+  <ol className="mt-4 grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-pine-300 sm:grid-cols-2">
+    {beers.map((beer) => (
+      <li key={beer.id} className="truncate">
+        <span className="font-semibold text-snow">#{beer.position}</span> {beer.name}
+      </li>
+    ))}
+  </ol>
+)
+
+// ------------------------------------------------------------ judge delta
+
+const JudgeChart = ({ judges }: { judges: JudgeDelta[] }) => {
+  const maxAbs = Math.max(0.5, ...judges.map((judge) => Math.abs(judge.delta)))
+
+  return (
+    <div>
+      <div className="mb-2 flex justify-between text-xs text-pine-300" aria-hidden="true">
+        <span>← Strengere</span>
+        <span>Snillere →</span>
+      </div>
+      <ol className="flex flex-col gap-2">
+        {judges.map((judge) => {
+          const width = (Math.abs(judge.delta) / maxAbs) * 50
+          const kind = judge.delta >= 0
+          return (
+            <li key={judge.participant.id} className="grid grid-cols-[6.5rem_1fr_2.75rem] items-center gap-2 text-sm">
+              <span className="flex min-w-0 items-center gap-2">
+                <Avatar participant={judge.participant} size="xs" />
+                <span className="truncate">{judge.participant.name}</span>
+              </span>
+              <span aria-hidden="true" className="relative h-5">
+                <span className="absolute inset-y-0 left-1/2 w-px bg-white/25" />
+                <span
+                  className={cn(
+                    'absolute top-1/2 h-3 -translate-y-1/2',
+                    kind ? 'left-1/2 rounded-r-full bg-gold-500' : 'right-1/2 rounded-l-full bg-berry-500',
+                  )}
+                  style={{ width: `${width}%` }}
+                />
+              </span>
+              <span className="text-right font-semibold tabular-nums">
+                <span className="sr-only">{kind ? 'Over snittet med ' : 'Under snittet med '}</span>
+                {formatSigned(judge.delta)}
+              </span>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}
+
+// ------------------------------------------------------------ ABV scatter
+
+const AbvScatter = ({ points }: { points: AbvPoint[] }) => {
+  const width = 320
+  const height = 220
+  const pad = { top: 16, right: 16, bottom: 34, left: 32 }
+  const abvs = points.map((point) => point.abv)
+  const minX = Math.floor(Math.min(...abvs) - 0.5)
+  const maxX = Math.ceil(Math.max(...abvs) + 0.5)
+  const x = (abv: number) => pad.left + ((abv - minX) / (maxX - minX)) * (width - pad.left - pad.right)
+  const y = (score: number) => pad.top + (1 - (score - 1) / 5) * (height - pad.top - pad.bottom)
+  const r = correlation(points.map((point) => ({ x: point.abv, y: point.average })))
+  const xTicks = Array.from({ length: maxX - minX + 1 }, (_, index) => minX + index).filter(
+    (_, index, all) => all.length <= 8 || index % 2 === 0,
+  )
+
+  const verdict =
+    r === null
+      ? 'For lite data til å si noe.'
+      : r > 0.4
+        ? 'Ja! Jo sterkere, jo bedre likte gjengen den.'
+        : r < -0.4
+          ? 'Tvert imot: de svakere ølene gjorde det best.'
+          : 'Ingen tydelig sammenheng. Det var smaken som avgjorde.'
+
+  return (
+    <figure>
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="img" aria-labelledby="abv-desc">
+        <desc id="abv-desc">
+          {points.map((point) => `${point.beer.name}: ${formatAbv(point.abv)}, snitt ${formatScore(point.average)}`).join('. ')}
+        </desc>
+        {[1, 2, 3, 4, 5, 6].map((score) => (
+          <g key={score}>
+            <line x1={pad.left} x2={width - pad.right} y1={y(score)} y2={y(score)} className="stroke-white/8" />
+            <text x={pad.left - 10} y={y(score) + 4} textAnchor="end" className="fill-pine-300 text-[11px]">
+              {score}
+            </text>
+          </g>
+        ))}
+        {xTicks.map((tick) => (
+          <text key={tick} x={x(tick)} y={height - pad.bottom + 18} textAnchor="middle" className="fill-pine-300 text-[11px]">
+            {tick} %
+          </text>
+        ))}
+        {points.map((point) => (
+          <g key={point.beer.id}>
+            <title>{`${point.beer.name}: ${formatAbv(point.abv)}, snitt ${formatScore(point.average)}`}</title>
+            <circle cx={x(point.abv)} cy={y(point.average)} r={11} className="fill-gold-400 stroke-pine-800" strokeWidth={2} />
+            <text
+              x={x(point.abv)}
+              y={y(point.average) + 4}
+              textAnchor="middle"
+              className="fill-pine-950 text-[11px] font-bold"
+            >
+              {point.beer.position}
+            </text>
+          </g>
+        ))}
+      </svg>
+      <figcaption className="mt-3 rounded-2xl bg-pine-950/50 px-4 py-3 text-sm">
+        {verdict}
+        {r !== null && <span className="ml-1 text-pine-300">(r = {formatSigned(r)})</span>}
+      </figcaption>
+      <BeerKey beers={points.map((point) => point.beer).sort((a, b) => a.position - b.position)} />
+    </figure>
+  )
+}
