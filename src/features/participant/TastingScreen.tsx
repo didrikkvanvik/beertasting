@@ -40,7 +40,7 @@ export const TastingScreen = ({ data, me }: TastingScreenProps) => {
       <Card className="pt-6">
         <BeerHero beer={beer} total={data.beers.length} hidden={data.session.blind && !beer.revealed} />
         {beer.revealed && average !== null && (
-          <div className="mt-5 flex items-center justify-center gap-3 rounded-2xl bg-gold-500/10 px-4 py-3 animate-rise">
+          <div className="mt-5 flex items-center justify-center gap-3 rounded-xl bg-gold-500/10 px-4 py-3 animate-rise">
             <Die value={Math.round(average)} tone="gold" className="size-9" />
             <p className="text-gold-300">
               Gjengens snitt: <strong className="font-display text-xl">{formatScore(average)}</strong>
@@ -95,7 +95,7 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
             rows={3}
             placeholder="Smak, lukt, første tanke … pepperkake? fjøs?"
             aria-describedby="rating-comment-count"
-            className="resize-none rounded-2xl border border-white/10 bg-pine-950/60 px-4 py-3 text-snow placeholder:text-pine-300/50 focus:border-gold-500 focus:outline-none"
+            className="resize-none rounded-xl border border-white/10 bg-pine-950/60 px-4 py-3 text-snow placeholder:text-pine-300/50 focus:border-gold-500 focus:outline-none"
           />
           <p id="rating-comment-count" className="text-right text-xs text-pine-300/70">
             {comment.length}/{COMMENT_MAX}
@@ -104,7 +104,14 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
 
         <ErrorText error={submit.error} />
 
-        <Button type="submit" size="lg" fullWidth disabled={score === null || submit.isPending || !isDirty}>
+        <Button
+          type="submit"
+          size="lg"
+          fullWidth
+          variant={existing && !isDirty ? 'secondary' : 'primary'}
+          disabled={score === null || submit.isPending || !isDirty}
+          className="disabled:opacity-60"
+        >
           {submit.isPending ? 'Lagrer …' : existing ? (isDirty ? 'Oppdater terningkast' : 'Lagret') : 'Lagre terningkast'}
         </Button>
 

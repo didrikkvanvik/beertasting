@@ -24,27 +24,26 @@ export const BeerHero = ({ beer, total, hidden }: BeerHeroProps) => {
             key={index}
             className={
               index + 1 < beer.position
-                ? 'h-1.5 w-6 rounded-full bg-gold-500/60'
+                ? 'h-1 w-5 rounded-full bg-gold-500/50'
                 : index + 1 === beer.position
-                  ? 'h-1.5 w-10 rounded-full bg-gold-400'
-                  : 'h-1.5 w-6 rounded-full bg-white/10'
+                  ? 'h-1 w-8 rounded-full bg-gold-400'
+                  : 'h-1 w-5 rounded-full bg-white/10'
             }
           />
         ))}
       </ol>
 
       {hidden ? (
-        <div className="mt-6" key="hidden">
-          <div className="mx-auto grid size-28 place-items-center rounded-full bg-berry-500/20 font-display text-6xl font-black text-berry-400 ring-1 ring-berry-500/40">
-            ?
-          </div>
-          <h1 className="mt-4 font-display text-4xl font-black">Øl #{beer.position}</h1>
-          <p className="mt-1 text-pine-300">Blindsmaking. Hva tror du det er?</p>
+        <div className="mt-5" key="hidden">
+          <h1 className="font-display text-7xl leading-none font-semibold tracking-tight text-gold-400">
+            <span className="sr-only">Øl </span>№ {beer.position}
+          </h1>
+          <p className="mt-3 text-sm text-pine-300">Blindsmaking. Hva tror du det er?</p>
         </div>
       ) : (
-        <div className="mt-6 animate-rise" key="shown">
-          <h1 className="font-display text-4xl leading-tight font-black text-balance">{beer.name}</h1>
-          {meta && <p className="mt-2 text-pine-300">{meta}</p>}
+        <div className="mt-5 animate-rise" key="shown">
+          <h1 className="font-display text-4xl leading-[1.1] font-semibold tracking-tight text-balance">{beer.name}</h1>
+          {meta && <p className="mt-2 text-sm text-pine-300">{meta}</p>}
         </div>
       )}
     </div>

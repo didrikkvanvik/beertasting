@@ -38,12 +38,12 @@ export const AdminView = ({ data, adminKey, onLogout, participantId, onParticipa
 
   return (
     <>
-      <div role="tablist" aria-label="Adminvisning" className="grid grid-cols-2 gap-1 rounded-2xl bg-pine-950/60 p-1">
+      <div role="tablist" aria-label="Adminvisning" className="grid grid-cols-2 gap-1 rounded-xl bg-pine-950/60 p-1">
         <TabButton id="control" active={tab === 'control'} onSelect={setTab}>
-          🎛️ Styring
+          Styring
         </TabButton>
         <TabButton id="taste" active={tab === 'taste'} onSelect={setTab}>
-          🍺 Smak selv
+          Smak selv
         </TabButton>
       </div>
 
@@ -85,7 +85,7 @@ const TabButton = ({ id, active, onSelect, children }: TabButtonProps) => (
     onClick={() => onSelect(id)}
     className={cn(
       'h-10 rounded-xl text-sm font-semibold transition',
-      active ? 'bg-pine-700 text-snow shadow' : 'text-pine-300 hover:text-snow',
+      active ? 'bg-pine-700 text-snow' : 'text-pine-300 hover:text-snow',
     )}
   >
     {children}

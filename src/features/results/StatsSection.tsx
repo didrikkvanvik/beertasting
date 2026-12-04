@@ -43,7 +43,7 @@ export const StatsSection = ({ data }: { data: TastingData }) => {
     <section aria-labelledby="stats-title" className="flex flex-col gap-4 animate-rise">
       <div className="mt-4 text-center">
         <Eyebrow>For de nysgjerrige</Eyebrow>
-        <h2 id="stats-title" className="mt-2 font-display text-3xl font-black">
+        <h2 id="stats-title" className="mt-2 font-display text-3xl font-semibold">
           Kveldens statistikk
         </h2>
       </div>
@@ -74,7 +74,7 @@ export const StatsSection = ({ data }: { data: TastingData }) => {
 
 const ChartCard = ({ title, description, children }: PropsWithChildren<{ title: string; description: string }>) => (
   <Card>
-    <h3 className="font-display text-xl font-bold">{title}</h3>
+    <h3 className="text-base font-semibold">{title}</h3>
     <p className="mt-1 text-sm text-pine-300">{description}</p>
     <div className="mt-5">{children}</div>
   </Card>
@@ -85,12 +85,9 @@ const ChartCard = ({ title, description, children }: PropsWithChildren<{ title: 
 const FunFacts = ({ facts }: { facts: ReturnType<typeof computeFunFacts> }) => (
   <ul className="grid grid-cols-2 gap-3">
     {facts.map((fact) => (
-      <li key={fact.id} className="rounded-3xl border border-white/8 bg-pine-800/70 p-4">
-        <p className="text-2xl" aria-hidden="true">
-          {fact.emoji}
-        </p>
-        <p className="mt-2 text-xs font-semibold tracking-wider text-gold-400 uppercase">{fact.label}</p>
-        <p className="mt-1 font-display text-xl leading-tight font-black break-words">{fact.value}</p>
+      <li key={fact.id} className="rounded-2xl border border-white/6 bg-pine-800 p-4">
+        <p className="text-xs font-semibold tracking-wider text-gold-400 uppercase">{fact.label}</p>
+        <p className="mt-1 font-display text-xl leading-tight font-semibold break-words">{fact.value}</p>
         <p className="mt-1 text-xs text-pine-300">{fact.detail}</p>
       </li>
     ))}
@@ -110,7 +107,7 @@ const BeerAverageChart = ({ stats }: { stats: BeerSpread[] }) => (
           <li key={stat.beer.id} title={`${stat.beer.name}: snitt ${formatScore(average)} (${min}–${max})`}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className="truncate font-medium">{stat.beer.name}</span>
-              <span className="shrink-0 font-display text-lg font-black text-snow">{formatScore(average)}</span>
+              <span className="shrink-0 font-display text-lg font-semibold text-snow">{formatScore(average)}</span>
             </div>
             <span className="sr-only">{`Snitt ${formatScore(average)}, lavest ${min}, høyest ${max}.`}</span>
             <div aria-hidden="true" className="relative mt-1.5 h-4">
@@ -221,7 +218,7 @@ const ScoreHeatmap = ({ data, beers }: { data: TastingData; beers: Beer[] }) => 
                     <td
                       key={beer.id}
                       className={cn(
-                        'h-9 rounded-lg font-display text-base font-black',
+                        'h-9 rounded-lg font-display text-base font-semibold',
                         score ? CELL_TONE[score] : 'text-pine-300/50',
                       )}
                     >
@@ -362,7 +359,7 @@ const AbvScatter = ({ points }: { points: AbvPoint[] }) => {
           </g>
         ))}
       </svg>
-      <figcaption className="mt-3 rounded-2xl bg-pine-950/50 px-4 py-3 text-sm">
+      <figcaption className="mt-3 rounded-xl bg-pine-950/50 px-4 py-3 text-sm">
         {verdict}
         {r !== null && <span className="ml-1 text-pine-300">(r = {formatSigned(r)})</span>}
       </figcaption>

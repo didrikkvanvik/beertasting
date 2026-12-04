@@ -6,15 +6,15 @@ const seeded = (seed: number) => {
   return x - Math.floor(x)
 }
 
-const FLAKES = Array.from({ length: 28 }, (_, index) => ({
+const FLAKES = Array.from({ length: 16 }, (_, index) => ({
   id: index,
   // Per-flake random values have to be inline styles; they cannot be static classes.
   style: {
     left: `${seeded(index) * 100}%`,
-    fontSize: `${0.5 + seeded(index + 100) * 0.9}rem`,
-    animationDuration: `${12 + seeded(index + 200) * 16}s`,
+    fontSize: `${0.4 + seeded(index + 100) * 0.5}rem`,
+    animationDuration: `${20 + seeded(index + 200) * 20}s`,
     animationDelay: `-${seeded(index + 300) * 24}s`,
-    opacity: 0.25 + seeded(index + 400) * 0.6,
+    opacity: 0.15 + seeded(index + 400) * 0.3,
     '--drift': `${(seeded(index + 500) - 0.5) * 120}px`,
   } as CSSProperties,
 }))

@@ -19,21 +19,21 @@ export const LobbyScreen = ({ data, me }: LobbyScreenProps) => (
     <Card className="text-center">
       <MyPhoto me={me} />
       <Eyebrow className="mt-4">Hei, {me.name}!</Eyebrow>
-      <h1 className="mt-3 font-display text-3xl font-black">Snart smaker vi</h1>
+      <h1 className="mt-3 font-display text-3xl font-semibold">Snart smaker vi</h1>
       <p className="mt-2 text-pine-300">Verten starter kvelden straks. Hold telefonen klar og glasset tomt.</p>
       <div className="mt-6 grid grid-cols-2 gap-3">
         <Stat value={data.beers.length} label="juleøl i kveld" />
         <Stat value={data.participants.length} label="smakere" />
       </div>
       {data.session.blind && (
-        <p className="mt-5 rounded-2xl bg-berry-500/15 px-4 py-3 text-sm text-berry-400">
-          <span aria-hidden="true">🙈 </span>Blindsmaking! Navnet på ølen avsløres etter at alle har ratet.
+        <p className="mt-5 rounded-xl bg-berry-500/15 px-4 py-3 text-sm text-berry-400">
+          Blindsmaking: Navnet på ølen avsløres etter at alle har ratet.
         </p>
       )}
     </Card>
 
     <Card aria-labelledby="who-is-here">
-      <h2 id="who-is-here" className="font-display text-lg font-bold">
+      <h2 id="who-is-here" className="text-base font-semibold">
         Hvem er her?
       </h2>
       <ul className="mt-3 flex flex-wrap gap-2">
@@ -56,8 +56,8 @@ export const LobbyScreen = ({ data, me }: LobbyScreenProps) => (
 )
 
 const Stat = ({ value, label }: { value: number; label: string }) => (
-  <div className="rounded-2xl bg-pine-950/50 p-4">
-    <p className="font-display text-4xl font-black text-gold-400">{value}</p>
+  <div className="rounded-xl bg-pine-950/50 p-4">
+    <p className="font-display text-4xl font-semibold text-gold-400">{value}</p>
     <p className="text-sm text-pine-300">{label}</p>
   </div>
 )

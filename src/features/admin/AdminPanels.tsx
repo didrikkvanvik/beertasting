@@ -31,7 +31,7 @@ export const AdminLobby = ({ data, actions }: PanelProps) => (
     <Card className="sticky bottom-3 z-10 bg-pine-800/95">
       <ErrorText error={actions.start.error} />
       <Button size="lg" fullWidth disabled={data.beers.length === 0 || actions.start.isPending} onClick={() => actions.start.mutate()}>
-        {data.beers.length === 0 ? 'Legg inn øl for å starte' : 'Start smakingen 🍻'}
+        {data.beers.length === 0 ? 'Legg inn øl for å starte' : 'Start smakingen'}
       </Button>
     </Card>
   </>
@@ -55,11 +55,11 @@ const ShareCard = () => {
     <Card className="flex flex-col items-center gap-4 text-center" aria-labelledby="share-title">
       <div>
         <Eyebrow>Inviter gjestene</Eyebrow>
-        <h2 id="share-title" className="mt-1 font-display text-xl font-bold">
+        <h2 id="share-title" className="mt-1 text-base font-semibold">
           Skann for å bli med
         </h2>
       </div>
-      <div className="rounded-3xl bg-snow p-4">
+      <div className="rounded-xl bg-snow p-4">
         <QRCodeSVG value={url} size={200} bgColor="#fdf6e3" fgColor="#0d1f17" title={`QR-kode til ${url}`} />
       </div>
       <p className="break-all text-sm text-pine-300">{url}</p>
@@ -106,7 +106,7 @@ const BlindToggle = ({ blind, actions }: { blind: boolean; actions: AdminActions
 
 const ParticipantsCard = ({ data, actions }: PanelProps) => (
   <Card aria-labelledby="participants-title">
-    <h2 id="participants-title" className="font-display text-xl font-bold">
+    <h2 id="participants-title" className="text-base font-semibold">
       Deltakere <span className="text-pine-300">({data.participants.length})</span>
     </h2>
     {data.participants.length === 0 ? (
@@ -160,7 +160,7 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
         <BeerHero beer={beer} total={data.beers.length} hidden={false} />
         <p className="mt-3 text-center text-sm">
           {data.session.blind && !beer.revealed ? (
-            <span className="rounded-full bg-berry-500/20 px-3 py-1 text-berry-400">🙈 Skjult for gjestene</span>
+            <span className="rounded-full bg-berry-500/20 px-3 py-1 text-berry-400">Skjult for gjestene</span>
           ) : (
             <span className="rounded-full bg-gold-500/15 px-3 py-1 text-gold-300">
               {beer.revealed && average !== null ? `Avslørt · snitt ${formatScore(average)}` : 'Synlig for gjestene'}
@@ -171,10 +171,10 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
 
       <Card aria-labelledby="rated-title">
         <div className="flex items-baseline justify-between">
-          <h2 id="rated-title" className="font-display text-xl font-bold">
+          <h2 id="rated-title" className="text-base font-semibold">
             Hvem har ratet?
           </h2>
-          <p className={cn('font-display text-2xl font-black', everyoneRated ? 'text-gold-400' : 'text-pine-300')}>
+          <p className={cn('font-display text-2xl font-semibold', everyoneRated ? 'text-gold-400' : 'text-pine-300')}>
             {ratedIds.size}/{data.participants.length}
           </p>
         </div>
@@ -186,12 +186,18 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
                 key={participant.id}
                 className={cn(
                   'flex items-center gap-2 rounded-xl px-3 py-2 text-sm',
-                  done ? 'bg-gold-500/15 text-snow' : 'bg-white/5 text-pine-300',
+                  done ? 'bg-pine-700 text-snow' : 'bg-white/3 text-pine-300',
                 )}
               >
                 <Avatar participant={participant} size="sm" className={done ? undefined : 'opacity-50 grayscale'} />
                 <span className="min-w-0 flex-1 truncate">{participant.name}</span>
-                <span aria-hidden="true">{done ? '✅' : '⏳'}</span>
+                {done ? (
+                  <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 fill-none stroke-gold-400" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m3.5 8.5 3 3 6-7" />
+                  </svg>
+                ) : (
+                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-pine-300/50" />
+                )}
                 <span className="sr-only">{done ? 'har ratet' : 'venter'}</span>
               </li>
             )
@@ -217,7 +223,7 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
             disabled={pending}
             onClick={() => actions.stepBeer.mutate(1)}
           >
-            {isLast ? 'Til kåringene 🏆' : 'Neste øl →'}
+            {isLast ? 'Til kåringene' : 'Neste øl →'}
           </Button>
         </div>
       </Card>
@@ -234,14 +240,14 @@ export const AdminResults = ({ data, actions }: PanelProps) => {
   return (
     <Card className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between">
-        <h2 className="font-display text-xl font-bold">Styr prisutdelingen</h2>
-        <p className="font-display text-2xl font-black text-gold-400">
+        <h2 className="text-base font-semibold">Styr prisutdelingen</h2>
+        <p className="font-display text-2xl font-semibold text-gold-400">
           {revealed}/{total}
         </p>
       </div>
       <ErrorText error={actions.setAwardsRevealed.error} />
       <Button size="lg" fullWidth disabled={revealed >= total || actions.setAwardsRevealed.isPending} onClick={() => actions.setAwardsRevealed.mutate(revealed + 1)}>
-        {revealed >= total ? 'Alle kåringer er avslørt 🎉' : 'Avslør neste kåring 🥁'}
+        {revealed >= total ? 'Alle kåringer er avslørt' : 'Avslør neste kåring'}
       </Button>
       <div className="grid grid-cols-2 gap-2">
         <Button variant="secondary" size="sm" disabled={revealed === 0} onClick={() => actions.setAwardsRevealed.mutate(revealed - 1)}>
@@ -258,7 +264,7 @@ export const AdminResults = ({ data, actions }: PanelProps) => {
 // ------------------------------------------------------------------ always
 
 export const DangerZone = ({ data, actions, onLogout }: PanelProps & { onLogout: () => void }) => (
-  <details className="rounded-3xl border border-berry-500/20 bg-pine-950/40 p-5">
+  <details className="rounded-xl border border-berry-500/20 bg-pine-950/40 p-5">
     <summary className="cursor-pointer font-semibold text-berry-400">Flere valg og nullstilling</summary>
     <div className="mt-4 flex flex-col gap-2">
       <ErrorText error={actions.reset.error ?? actions.showResults.error} />

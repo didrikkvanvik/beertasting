@@ -7,7 +7,7 @@ type CardProps = PropsWithChildren<HTMLAttributes<HTMLElement>>
 export const Card = ({ className, children, ...props }: CardProps) => (
   <section
     className={cn(
-      'rounded-3xl border border-white/8 bg-pine-800/70 p-5 shadow-xl shadow-black/20 backdrop-blur-sm',
+      'rounded-2xl border border-white/6 bg-pine-800 p-5',
       className,
     )}
     {...props}
@@ -18,5 +18,5 @@ export const Card = ({ className, children, ...props }: CardProps) => (
 
 /** Small uppercase label above a heading. */
 export const Eyebrow = ({ className, children }: PropsWithChildren<{ className?: string }>) => (
-  <p className={cn('text-xs font-semibold tracking-[0.2em] text-gold-400 uppercase', className)}>{children}</p>
+  <p className={cn('text-xs font-medium tracking-[0.12em] text-gold-400 uppercase', className)}>{children}</p>
 )
