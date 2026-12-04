@@ -1,3 +1,4 @@
+import { beerPhotoUrl } from '../lib/beerPhoto'
 import { beerMeta } from '../lib/format'
 import type { Beer } from '../lib/types'
 import { Eyebrow } from './Card'
@@ -44,10 +45,22 @@ export const BeerHero = ({ beer, total, hidden }: BeerHeroProps) => {
         <div className="relative mt-5 perspective-[700px]" key="shown">
           {/* A soft gold flash behind the name as it flips into view. */}
           <span aria-hidden="true" className="pointer-events-none absolute inset-x-6 -inset-y-4 animate-glow rounded-full bg-gold-400/25 blur-2xl" />
+          {beer.photo_path && (
+            <img
+              src={beerPhotoUrl(beer.photo_path)}
+              alt={`Bilde av ${beer.name}`}
+              className="relative mx-auto mb-4 max-h-56 w-auto max-w-[70%] animate-rise rounded-2xl object-contain shadow-2xl ring-1 ring-gold-400/30"
+            />
+          )}
           <h1 className="relative origin-bottom animate-flip-in font-display text-4xl leading-[1.1] font-semibold tracking-tight text-balance">
             {beer.name}
           </h1>
           {meta && <p className="relative mt-2 animate-rise text-sm text-pine-300 [animation-delay:350ms]">{meta}</p>}
+          {beer.description && (
+            <p className="relative mx-auto mt-3 max-w-xs animate-rise text-sm text-snow/80 text-balance [animation-delay:500ms]">
+              {beer.description}
+            </p>
+          )}
         </div>
       )}
     </div>

@@ -18,6 +18,8 @@ drop function if exists
   public.close_roulette_on_step(),
   public.admin_check(text),
   public.admin_upsert_beer(text, uuid, text, text, text, numeric),
+  public.admin_upsert_beer(text, uuid, text, text, text, numeric, text),
+  public.admin_set_beer_photo(text, uuid, text),
   public.admin_delete_beer(text, uuid),
   public.admin_move_beer(text, uuid, integer),
   public.admin_set_blind(text, boolean),
@@ -28,4 +30,4 @@ drop function if exists
   public.admin_set_awards_revealed(text, integer),
   public.admin_remove_participant(text, uuid),
   public.admin_reset(text, boolean);
--- Uploaded selfies live in Storage → avatars; empty the bucket there if you want them gone.
+-- Uploaded selfies and beer photos live in Storage → avatars and beer-photos; empty the buckets there if you want them gone.

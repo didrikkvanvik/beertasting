@@ -33,7 +33,8 @@ En liten, mobilvennlig web-app for ølsmaking på julebord. Gjestene skanner en 
 7. Lag en ny query, lim inn [`supabase/migrations/0004_tags.sql`](supabase/migrations/0004_tags.sql) og klikk **Run**. Den legger til stikkord på smaksnotatene (Karamell, Julekrydder …). (Uten den virker terningkast fortsatt, men stikkord lagres ikke.)
 8. Lag en ny query, lim inn [`supabase/migrations/0005_nudges.sql`](supabase/migrations/0005_nudges.sql) og klikk **Run**. Den lar admin sende påminnelser til gjester som mangler terningkast eller beskrivelse. (Uten den virker alt annet, men påminnelser feiler.)
 9. Lag en ny query, lim inn [`supabase/migrations/0006_roulette.sql`](supabase/migrations/0006_roulette.sql) og klikk **Run**. Den legger til shot-ruletten. (Uten den virker alt annet, men ruletten feiler.)
-10. Hent nøklene: klikk **Connect** øverst (eller **Project Settings → API**) og kopier
+10. Lag en ny query, lim inn [`supabase/migrations/0007_beer_details.sql`](supabase/migrations/0007_beer_details.sql) og klikk **Run**. Den legger til valgfri beskrivelse og bilde på hver øl, som vises når ølen avsløres. (Uten den virker alt annet, men beskrivelser og bilder kan ikke lagres.)
+11. Hent nøklene: klikk **Connect** øverst (eller **Project Settings → API**) og kopier
    - **Project URL** → `VITE_SUPABASE_URL`
    - **Publishable key** (`sb_publishable_…`) → `VITE_SUPABASE_PUBLISHABLE_KEY`
 
@@ -66,7 +67,7 @@ Endrer du miljøvariabler senere må du deploye på nytt (**Deployments → … 
 ### 4. På julebordet
 
 1. Åpne appen på mobilen din, trykk tre ganger på tittelen «Juleølsmaking» og logg inn med admin-passordet. Du forblir innlogget på den mobilen.
-2. Legg inn ølene (navn, bryggeri, stil, %), sorter dem i serveringsrekkefølge og velg om det skal være blindsmaking. Med blindsmaking kan du legge inn lure øl til gjettelisten.
+2. Åpne fanen **Øl** og legg inn ølene (navn, bryggeri, stil, %, og valgfritt en beskrivelse og et bilde av flasken), sorter dem i serveringsrekkefølge og velg om det skal være blindsmaking. Med blindsmaking kan du legge inn lure øl til gjettelisten.
 3. La gjestene skanne QR-koden. De dukker opp under «Deltakere».
 4. Trykk **Start smakingen**. For hver øl: følg med på «Hvem har ratet?» (terning = terningkast, streker = beskrivelse/stikkord). Trykk **Send påminnelse** for å gi de som mangler et animert varsel på mobilen. Så **Avslør øl og snitt** og **Neste øl**. Mangler noen fortsatt terningkast, får du spørsmål om å vente først. Når som helst under smakingen kan du trykke **Shot-rulett**: alle mobiler viser et hjul med fjesene til gjestene, du trykker **Spinn hjulet**, og den det lander på får «Ta en shot!» på skjermen. **Lukk ruletten** (eller **Neste øl**) tar alle tilbake.
 5. Etter siste øl: **Til kåringene**, og trykk **Avslør neste kåring** for hver pris. 🥁
@@ -76,7 +77,7 @@ Tips: Test hele flyten kvelden før med et par faner, og trykk **Start på nytt 
 ## Start på nytt
 
 - Fra appen: **Flere valg og nullstilling** nederst i adminvisningen.
-- Hele databasen: kjør [`supabase/reset.sql`](supabase/reset.sql) og deretter `0001_init.sql`, `0002_avatars.sql`, `0003_guesses.sql`, `0004_tags.sql`, `0005_nudges.sql` og `0006_roulette.sql` på nytt.
+- Hele databasen: kjør [`supabase/reset.sql`](supabase/reset.sql) og deretter `0001_init.sql`, `0002_avatars.sql`, `0003_guesses.sql`, `0004_tags.sql`, `0005_nudges.sql`, `0006_roulette.sql` og `0007_beer_details.sql` på nytt.
 - Selfies: tøm bøtta under **Storage → avatars** i Supabase.
 
 ## Utvikling
@@ -98,12 +99,13 @@ supabase/
   migrations/0004_tags.sql     Stikkord på smaksnotatene
   migrations/0005_nudges.sql   Påminnelser til gjester som mangler terningkast/beskrivelse
   migrations/0006_roulette.sql Shot-rulett: spinn og vinner velges i databasen
+  migrations/0007_beer_details.sql  Valgfri beskrivelse og bilde på hver øl
   reset.sql                  sletter alt
 src/
   api/                       TanStack Query: spørringer, realtime-sync og mutasjoner (RPC)
   components/                Button (CVA), Card, Die, DiceRating, BeerHero, Layout, Snowfall
   features/participant/      Join, Lobby, Tasting
-  features/admin/            AdminView, paneler for lobby/smaking/kåring, øl-editor
+  features/admin/            AdminView, paneler for lobby/smaking/kåring, egen Øl-fane (BeerPage)
   features/results/          Prisutdeling og totalliste
   lib/awards.ts              ren kåringslogikk (+ tester)
   lib/stats.ts               statistikk til grafene (+ tester)
