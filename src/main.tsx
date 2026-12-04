@@ -25,7 +25,7 @@ createRoot(root).render(
       <Layout>
         <CenteredMessage title="Mangler Supabase-oppsett">
           Legg inn <code className="text-gold-300">VITE_SUPABASE_URL</code> og{' '}
-          <code className="text-gold-300">VITE_SUPABASE_ANON_KEY</code> i <code>.env</code> (lokalt) eller i Vercel, og
+          <code className="text-gold-300">VITE_SUPABASE_PUBLISHABLE_KEY</code> i <code>.env</code> (lokalt) eller i Vercel, og
           bygg på nytt. Se README.
         </CenteredMessage>
       </Layout>

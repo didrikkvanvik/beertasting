@@ -28,9 +28,11 @@ En liten, mobilvennlig web-app for ølsmaking på julebord. Gjestene skanner en 
 4. Lim inn hele filen i SQL-editoren og klikk **Run**. Den lager tabeller, sikkerhetsregler (RLS), funksjoner og slår på Realtime.
 5. Hent nøklene: klikk **Connect** øverst (eller **Project Settings → API**) og kopier
    - **Project URL** → `VITE_SUPABASE_URL`
-   - **anon / publishable key** → `VITE_SUPABASE_ANON_KEY`
+   - **Publishable key** (`sb_publishable_…`) → `VITE_SUPABASE_PUBLISHABLE_KEY`
 
-   Den offentlige nøkkelen er trygg å ha i nettleseren: gjestene kan bare lese data, og alle endringer går gjennom databasefunksjoner som validerer input, og admin-funksjonene krever admin-nøkkelen. Bruk **aldri** `service_role`/secret-nøkkelen i appen.
+   Har prosjektet ditt bare den eldre **anon**-nøkkelen, fungerer den også i samme variabel (eller som `VITE_SUPABASE_ANON_KEY`).
+
+   Den offentlige nøkkelen er trygg å ha i nettleseren: gjestene kan bare lese data, og alle endringer går gjennom databasefunksjoner som validerer input, og admin-funksjonene krever admin-nøkkelen. Bruk **aldri** secret-nøkkelen (`sb_secret_…` / `service_role`) i appen.
 
 > Glemte du å bytte admin-nøkkel? Kjør `update public.app_secret set admin_key = 'ny-hemmelig-nøkkel';` i SQL-editoren.
 
@@ -49,7 +51,7 @@ npm run dev
 
 1. Gå til [vercel.com](https://vercel.com), logg inn med GitHub og klikk **Add New… → Project**.
 2. Importer `beertasting`-repoet. Vercel gjenkjenner Vite automatisk (build: `npm run build`, output: `dist`).
-3. Under **Environment Variables** legger du inn `VITE_SUPABASE_URL` og `VITE_SUPABASE_ANON_KEY`.
+3. Under **Environment Variables** legger du inn `VITE_SUPABASE_URL` og `VITE_SUPABASE_PUBLISHABLE_KEY`.
 4. Klikk **Deploy**. Du får en adresse som `https://beertasting-xxx.vercel.app`.
 
 Endrer du miljøvariabler senere må du deploye på nytt (**Deployments → … → Redeploy**), siden Vite bygger dem inn ved build.
