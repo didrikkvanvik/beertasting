@@ -32,7 +32,8 @@ En liten, mobilvennlig web-app for ølsmaking på julebord. Gjestene skanner en 
 6. Lag en ny query, lim inn [`supabase/migrations/0003_guesses.sql`](supabase/migrations/0003_guesses.sql) og klikk **Run**. Den legger til «Gjett ølen» og lure øl. (Uten den virker alt annet, men gjetting feiler.)
 7. Lag en ny query, lim inn [`supabase/migrations/0004_tags.sql`](supabase/migrations/0004_tags.sql) og klikk **Run**. Den legger til stikkord på smaksnotatene (Karamell, Julekrydder …). (Uten den virker terningkast fortsatt, men stikkord lagres ikke.)
 8. Lag en ny query, lim inn [`supabase/migrations/0005_nudges.sql`](supabase/migrations/0005_nudges.sql) og klikk **Run**. Den lar admin sende påminnelser til gjester som mangler terningkast eller beskrivelse. (Uten den virker alt annet, men påminnelser feiler.)
-9. Hent nøklene: klikk **Connect** øverst (eller **Project Settings → API**) og kopier
+9. Lag en ny query, lim inn [`supabase/migrations/0006_roulette.sql`](supabase/migrations/0006_roulette.sql) og klikk **Run**. Den legger til shot-ruletten. (Uten den virker alt annet, men ruletten feiler.)
+10. Hent nøklene: klikk **Connect** øverst (eller **Project Settings → API**) og kopier
    - **Project URL** → `VITE_SUPABASE_URL`
    - **Publishable key** (`sb_publishable_…`) → `VITE_SUPABASE_PUBLISHABLE_KEY`
 
@@ -67,7 +68,7 @@ Endrer du miljøvariabler senere må du deploye på nytt (**Deployments → … 
 1. Åpne appen på mobilen din, trykk tre ganger på tittelen «Juleølsmaking» og logg inn med admin-passordet. Du forblir innlogget på den mobilen.
 2. Legg inn ølene (navn, bryggeri, stil, %), sorter dem i serveringsrekkefølge og velg om det skal være blindsmaking. Med blindsmaking kan du legge inn lure øl til gjettelisten.
 3. La gjestene skanne QR-koden. De dukker opp under «Deltakere».
-4. Trykk **Start smakingen**. For hver øl: følg med på «Hvem har ratet?» (terning = terningkast, streker = beskrivelse/stikkord). Trykk **Send påminnelse** for å gi de som mangler et animert varsel på mobilen. Så **Avslør øl og snitt** og **Neste øl**. Mangler noen fortsatt terningkast, får du spørsmål om å vente først.
+4. Trykk **Start smakingen**. For hver øl: følg med på «Hvem har ratet?» (terning = terningkast, streker = beskrivelse/stikkord). Trykk **Send påminnelse** for å gi de som mangler et animert varsel på mobilen. Så **Avslør øl og snitt** og **Neste øl**. Mangler noen fortsatt terningkast, får du spørsmål om å vente først. Etter avsløringen kan du trykke **Shot-rulett**: alle mobiler viser et hjul med fjesene til gjestene, du trykker **Spinn hjulet**, og den det lander på får «Ta en shot!» på skjermen. **Lukk ruletten** (eller **Neste øl**) tar alle tilbake.
 5. Etter siste øl: **Til kåringene**, og trykk **Avslør neste kåring** for hver pris. 🥁
 
 Tips: Test hele flyten kvelden før med et par faner, og trykk **Start på nytt for alle** (beholder deltakerne) eller **Nullstill alt (behold øl)** under «Flere valg og nullstilling» etterpå. Ha en papirliste i bakhånd i tilfelle wifi svikter.
@@ -75,7 +76,7 @@ Tips: Test hele flyten kvelden før med et par faner, og trykk **Start på nytt 
 ## Start på nytt
 
 - Fra appen: **Flere valg og nullstilling** nederst i adminvisningen.
-- Hele databasen: kjør [`supabase/reset.sql`](supabase/reset.sql) og deretter `0001_init.sql`, `0002_avatars.sql`, `0003_guesses.sql`, `0004_tags.sql` og `0005_nudges.sql` på nytt.
+- Hele databasen: kjør [`supabase/reset.sql`](supabase/reset.sql) og deretter `0001_init.sql`, `0002_avatars.sql`, `0003_guesses.sql`, `0004_tags.sql`, `0005_nudges.sql` og `0006_roulette.sql` på nytt.
 - Selfies: tøm bøtta under **Storage → avatars** i Supabase.
 
 ## Utvikling
@@ -96,6 +97,7 @@ supabase/
   migrations/0003_guesses.sql  Gjett ølen: gjetninger og lure øl
   migrations/0004_tags.sql     Stikkord på smaksnotatene
   migrations/0005_nudges.sql   Påminnelser til gjester som mangler terningkast/beskrivelse
+  migrations/0006_roulette.sql Shot-rulett: spinn og vinner velges i databasen
   reset.sql                  sletter alt
 src/
   api/                       TanStack Query: spørringer, realtime-sync og mutasjoner (RPC)
@@ -106,6 +108,7 @@ src/
   lib/awards.ts              ren kåringslogikk (+ tester)
   lib/stats.ts               statistikk til grafene (+ tester)
   lib/buddies.ts             smaksbuddy, smaksmotpol og smakstvillinger (+ tester)
+  lib/roulette.ts            shot-rulett: hjulrekkefølge, landingsvinkel, shots-telling (+ tester)
   lib/nudges.ts              hvem mangler terningkast/beskrivelse, påminnelser (+ tester)
 ```
 

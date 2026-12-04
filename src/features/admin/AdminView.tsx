@@ -6,7 +6,8 @@ import { CenteredMessage } from '../../components/Layout'
 import { cn } from '../../lib/cn'
 import { ParticipantView } from '../participant/ParticipantView'
 import { ResultsView } from '../results/ResultsView'
-import { AdminLobby, AdminResults, AdminTasting, DangerZone } from './AdminPanels'
+import { RouletteOverlay } from '../roulette/RouletteOverlay'
+import { AdminLobby, AdminResults, AdminTasting, DangerZone, RouletteControls } from './AdminPanels'
 
 interface AdminViewProps {
   data: TastingData
@@ -38,6 +39,11 @@ export const AdminView = ({ data, adminKey, onLogout, participantId, onParticipa
 
   return (
     <>
+      <RouletteOverlay
+        data={data}
+        meId={participantId}
+        controls={(state) => <RouletteControls state={state} actions={actions} />}
+      />
       <div role="tablist" aria-label="Adminvisning" className="grid grid-cols-2 gap-1 rounded-xl bg-pine-950/60 p-1">
         <TabButton id="control" active={tab === 'control'} onSelect={setTab}>
           Styring
@@ -49,7 +55,7 @@ export const AdminView = ({ data, adminKey, onLogout, participantId, onParticipa
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
         {tab === 'taste' ? (
-          <ParticipantView data={data} participantId={participantId} onParticipantChange={onParticipantChange} />
+          <ParticipantView data={data} participantId={participantId} onParticipantChange={onParticipantChange} showRoulette={false} />
         ) : (
           <>
             {data.session.status === 'lobby' && <AdminLobby data={data} actions={actions} />}

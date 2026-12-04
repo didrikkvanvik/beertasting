@@ -145,6 +145,11 @@ export const useAdminActions = (adminKey: string) => {
       (participantIds: string[]) => callRpc<number>('admin_nudge', { ...key, p_participant_ids: participantIds }),
       [queryKeys.nudges],
     ),
+    openRoulette: useRpcMutation(
+      (open: boolean) => callRpc('admin_roulette_open', { ...key, p_open: open }),
+      [queryKeys.session],
+    ),
+    spinRoulette: useRpcMutation(() => callRpc<string>('admin_roulette_spin', key), [queryKeys.spins]),
     removeParticipant: useRpcMutation(
       (id: string) => callRpc('admin_remove_participant', { ...key, p_id: id }),
       [queryKeys.participants, queryKeys.ratings, queryKeys.guesses],
