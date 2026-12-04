@@ -36,6 +36,8 @@ export interface Rating {
   beer_id: string
   score: number
   comment: string | null
+  /** Tasting-note tag ids (migration 0004). Missing on older databases. */
+  tags?: string[]
   created_at: string
   updated_at: string
 }

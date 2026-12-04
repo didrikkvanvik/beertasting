@@ -55,16 +55,19 @@ export interface SubmitRatingVars {
   beerId: string
   score: number
   comment: string
+  tags: readonly string[]
 }
 
 export const useSubmitRatingMutation = () =>
   useRpcMutation(
-    ({ participantId, beerId, score, comment }: SubmitRatingVars) =>
+    ({ participantId, beerId, score, comment, tags }: SubmitRatingVars) =>
       callRpc('submit_rating', {
         p_participant_id: participantId,
         p_beer_id: beerId,
         p_score: score,
         p_comment: comment,
+        // Only sent when used, so ratings still work before migration 0004 is run.
+        ...(tags.length > 0 ? { p_tags: tags } : {}),
       }),
     [queryKeys.ratings],
   )

@@ -1,3 +1,4 @@
+import { topTags } from './tags'
 import { computeBeerStats, type BeerStats } from './awards'
 import type { Beer, Participant, Rating } from './types'
 
@@ -137,6 +138,17 @@ export const computeFunFacts = (participants: readonly Participant[], ratings: r
       label: 'Mest skrivelysten',
       value: names(chatty.items),
       detail: `${chatty.value} tegn med smaksnotater`,
+    })
+  }
+
+  const [favourite] = topTags(ratings, 1)
+  if (favourite) {
+    facts.push({
+      id: 'favourite-tag',
+      emoji: '👅',
+      label: 'Kveldens smak',
+      value: favourite.label,
+      detail: `valgt ${favourite.count} ganger`,
     })
   }
 

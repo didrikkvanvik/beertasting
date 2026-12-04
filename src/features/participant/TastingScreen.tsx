@@ -5,6 +5,9 @@ import { BeerHero } from '../../components/BeerHero'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { DiceRating } from '../../components/DiceRating'
+import { TagPicker } from '../../components/TagPicker'
+import { ratingTags, topTags } from '../../lib/tags'
+import { TopTags } from '../../components/TopTags'
 import { Die } from '../../components/Die'
 import { ErrorText } from '../../components/Layout'
 import { formatScore } from '../../lib/format'
@@ -34,6 +37,7 @@ export const TastingScreen = ({ data, me }: TastingScreenProps) => {
 
   const beerRatings = data.ratings.filter((rating) => rating.beer_id === beer.id)
   const myRating = beerRatings.find((rating) => rating.participant_id === me.id)
+  const beerTags = topTags(beerRatings, 4)
   const average = beerRatings.length
     ? beerRatings.reduce((sum, rating) => sum + rating.score, 0) / beerRatings.length
     : null
@@ -50,6 +54,12 @@ export const TastingScreen = ({ data, me }: TastingScreenProps) => {
             <p className="text-gold-300">
               Gjengens snitt: <strong className="font-display text-xl tabular-nums"><RevealedAverage value={average} /></strong>
             </p>
+          </div>
+        )}
+        {beer.revealed && beerTags.length > 0 && (
+          <div className="mt-4 text-center">
+            <p className="text-xs font-medium tracking-[0.12em] text-pine-300 uppercase">Gjengen smakte</p>
+            <TopTags tags={beerTags} startDelay={700} className="mt-2" />
           </div>
         )}
       </Card>
@@ -81,14 +91,17 @@ interface RatingFormProps {
 const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
   const [score, setScore] = useState<number | null>(existing?.score ?? null)
   const [comment, setComment] = useState(existing?.comment ?? '')
+  const savedTags = existing ? ratingTags(existing) : []
+  const [tags, setTags] = useState<string[]>([...savedTags])
   const submit = useSubmitRatingMutation()
 
-  const isDirty = score !== (existing?.score ?? null) || comment.trim() !== (existing?.comment ?? '')
+  const tagsChanged = tags.length !== savedTags.length || tags.some((tag) => !savedTags.includes(tag))
+  const isDirty = score !== (existing?.score ?? null) || comment.trim() !== (existing?.comment ?? '') || tagsChanged
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (score === null) return
-    submit.mutate({ participantId, beerId: beer.id, score, comment: comment.trim() })
+    submit.mutate({ participantId, beerId: beer.id, score, comment: comment.trim(), tags })
   }
 
   return (
@@ -106,7 +119,7 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
             onChange={(event) => setComment(event.target.value)}
             maxLength={COMMENT_MAX}
             rows={3}
-            placeholder="Smak, lukt, første tanke … pepperkake? fjøs?"
+            placeholder="Noe mer? Lukt, ettersmak, første tanke …"
             aria-describedby="rating-comment-count"
             className="resize-none rounded-xl border border-white/10 bg-pine-950/60 px-4 py-3 text-snow placeholder:text-pine-300/50 focus:border-gold-500 focus:outline-none"
           />
@@ -114,6 +127,8 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
             {comment.length}/{COMMENT_MAX}
           </p>
         </div>
+
+        <TagPicker value={tags} onChange={setTags} disabled={submit.isPending} variant="scroll" />
 
         <ErrorText error={submit.error} />
 

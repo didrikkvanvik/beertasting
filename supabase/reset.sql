@@ -8,6 +8,7 @@ drop function if exists
   public.join_session(text, text),
   public.set_avatar(uuid, text),
   public.submit_rating(uuid, uuid, integer, text),
+  public.submit_rating(uuid, uuid, integer, text, text[]),
   public.submit_guess(uuid, uuid, uuid),
   public.admin_upsert_decoy(text, uuid, text, text),
   public.admin_delete_decoy(text, uuid),
