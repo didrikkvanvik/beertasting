@@ -6,11 +6,12 @@ import { Avatar } from '../../components/Avatar'
 import { BeerHero } from '../../components/BeerHero'
 import { Button } from '../../components/Button'
 import { Card, Eyebrow } from '../../components/Card'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorText } from '../../components/Layout'
 import { computeAwards } from '../../lib/awards'
 import { summarizeBeerGuesses } from '../../lib/guesses'
 import { cn } from '../../lib/cn'
-import { formatScore } from '../../lib/format'
+import { formatScore, joinNames } from '../../lib/format'
 import { BeerEditor } from './BeerEditor'
 import { DecoyEditor } from './DecoyEditor'
 
@@ -141,7 +142,11 @@ const ParticipantsCard = ({ data, actions }: PanelProps) => (
 
 // ------------------------------------------------------------------ tasting
 
+type TastingStep = 'reveal' | 'next'
+
 export const AdminTasting = ({ data, actions }: PanelProps) => {
+  // Step waiting for confirmation because not everyone has rated yet.
+  const [unconfirmed, setUnconfirmed] = useState<TastingStep | null>(null)
   const beer = data.beers.find((candidate) => candidate.id === data.session.current_beer_id)
   if (!beer) return <Card>Fant ikke nåværende øl.</Card>
 
@@ -154,7 +159,13 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
     ? beerRatings.reduce((sum, rating) => sum + rating.score, 0) / beerRatings.length
     : null
   const guessSummary = summarizeBeerGuesses(beer.id, data.guesses)
+  const missing = data.participants.filter((participant) => !ratedIds.has(participant.id))
   const pending = actions.stepBeer.isPending || actions.revealBeer.isPending
+
+  const run = (step: TastingStep) => (step === 'reveal' ? actions.revealBeer.mutate() : actions.stepBeer.mutate(1))
+  /** Asks first when someone still hasn't rated this beer. */
+  const guarded = (step: TastingStep) => (missing.length > 0 ? setUnconfirmed(step) : run(step))
+  const nextLabel = isLast ? 'Til kåringene' : 'Neste øl'
   const error = actions.stepBeer.error ?? actions.revealBeer.error
 
   return (
@@ -220,7 +231,7 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
       <Card className="sticky bottom-3 z-10 flex flex-col gap-2 bg-pine-800/95">
         <ErrorText error={error} />
         {!beer.revealed && (
-          <Button variant={everyoneRated ? 'primary' : 'secondary'} size="lg" fullWidth disabled={pending} onClick={() => actions.revealBeer.mutate()}>
+          <Button variant={everyoneRated ? 'primary' : 'secondary'} size="lg" fullWidth disabled={pending} onClick={() => guarded('reveal')}>
             {data.session.blind ? 'Avslør øl og snitt' : 'Vis snitt'}
           </Button>
         )}
@@ -233,12 +244,29 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
             fullWidth
             variant={beer.revealed || !data.session.blind ? 'primary' : 'secondary'}
             disabled={pending}
-            onClick={() => actions.stepBeer.mutate(1)}
+            onClick={() => guarded('next')}
           >
             {isLast ? 'Til kåringene' : 'Neste øl →'}
           </Button>
         </div>
       </Card>
+      <ConfirmDialog
+        open={unconfirmed !== null && missing.length > 0}
+        onOpenChange={(open) => !open && setUnconfirmed(null)}
+        title={`${missing.length} har ikke ratet ennå`}
+        description={`${joinNames(missing.map((participant) => participant.name))} har ikke gitt terningkast på ${beer.name}.`}
+        confirmLabel={unconfirmed === 'reveal' ? 'Avslør likevel' : `${nextLabel} likevel`}
+        onConfirm={() => unconfirmed && run(unconfirmed)}
+      >
+        <ul className="mt-4 flex flex-wrap gap-2" aria-hidden="true">
+          {missing.map((participant) => (
+            <li key={participant.id} className="flex items-center gap-2 rounded-full bg-pine-950/50 py-1 pr-3 pl-1 text-sm">
+              <Avatar participant={participant} size="sm" />
+              {participant.name}
+            </li>
+          ))}
+        </ul>
+      </ConfirmDialog>
     </>
   )
 }
