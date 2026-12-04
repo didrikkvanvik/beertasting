@@ -34,12 +34,7 @@ export const RouletteOverlay = ({ data, meId, controls }: RouletteOverlayProps) 
   const resting = previous ? (spinEnd(previous, wheelGuests(data.participants, previous)) ?? 0) : 0
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="roulette-title"
-      className="fixed inset-0 z-40 flex flex-col items-center justify-center overflow-y-auto bg-pine-950/95 px-5 py-8 backdrop-blur-sm animate-rise"
-    >
+    <RouletteDialog>
       {spin ? (
         <SpinStage key={spin.id} spin={spin} participants={data.participants} from={resting} meId={meId} controls={controls} />
       ) : (
@@ -50,6 +45,35 @@ export const RouletteOverlay = ({ data, meId, controls }: RouletteOverlayProps) 
           footer={controls?.({ hasSpin: false, spinning: false })}
         />
       )}
+    </RouletteDialog>
+  )
+}
+
+/** Stops the page behind a full-screen overlay from scrolling while it is open. */
+const useLockBodyScroll = () => {
+  useEffect(() => {
+    const { overflow } = document.body.style
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = overflow
+    }
+  }, [])
+}
+
+/**
+ * Fills exactly the visible screen (dvh, so the mobile address bar is accounted for) and never scrolls:
+ * the wheel shrinks to fit instead.
+ */
+const RouletteDialog = ({ children }: { children: ReactNode }) => {
+  useLockBodyScroll()
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="roulette-title"
+      className="fixed inset-0 z-40 flex h-dvh touch-none flex-col items-center justify-center overflow-hidden overscroll-none bg-pine-950/95 px-5 py-6 backdrop-blur-sm animate-rise"
+    >
+      {children}
     </div>
   )
 }
@@ -64,12 +88,13 @@ interface StageProps {
 const Stage = ({ title, subtitle, wheel, footer }: StageProps) => (
   <div className="flex w-full max-w-sm flex-col items-center text-center">
     <p className="text-xs font-medium tracking-[0.12em] text-gold-400 uppercase">Shot-rulett</p>
-    <h2 id="roulette-title" className="mt-2 font-display text-4xl leading-tight font-semibold tracking-tight text-balance" aria-live="polite">
+    <h2 id="roulette-title" className="mt-2 line-clamp-2 font-display text-4xl leading-tight font-semibold tracking-tight text-balance" aria-live="polite">
       {title}
     </h2>
     <p className="mt-1 min-h-5 text-sm text-pine-300">{subtitle}</p>
-    <div className="mt-6">{wheel}</div>
-    {footer && <div className="mt-8 flex w-full flex-col gap-2">{footer}</div>}
+    {/* Room left for the wheel once the text and buttons above and below have theirs. */}
+    <div className={cn('mt-5', footer ? '[--wheel-reserve:24rem]' : '[--wheel-reserve:15rem]')}>{wheel}</div>
+    {footer && <div className="mt-6 flex w-full flex-col gap-2">{footer}</div>}
   </div>
 )
 
@@ -139,16 +164,17 @@ const Wheel = ({ guests, rotation, spin, winnerId }: WheelProps) => {
   const background = `conic-gradient(${guests
     .map((_, index) => `${sliceColor(index, count)} ${index * slice}deg ${(index + 1) * slice}deg`)
     .join(', ')})`
-  // As big as the slices allow: photos are the point of the wheel.
-  const avatarSize = count <= 7 ? 'lg' : count <= 12 ? 'md' : 'sm'
-  const avatarClass = count <= 6 ? 'size-20 text-2xl' : count > 7 && count <= 12 ? 'size-12' : undefined
+  // As big as the slices allow: photos are the point of the wheel. Sized in cqw (share of the
+  // wheel's width), so they shrink with the wheel on short screens instead of overlapping.
+  const avatarClass =
+    count <= 6 ? 'size-[21cqw] text-[6.3cqw]' : count === 7 ? 'size-[17cqw] text-[5.3cqw]' : count <= 12 ? 'size-[12.5cqw] text-[3.7cqw]' : 'size-[8.5cqw] text-[3.2cqw]'
 
   const spinStyle = spin
     ? ({ '--spin-from': `${spin.from}deg`, '--spin-to': `${rotation}deg`, animationDelay: `${spin.delayMs}ms` } as CSSProperties)
     : { transform: `rotate(${rotation}deg)` }
 
   return (
-    <div className="relative size-[min(88vw,380px)]" aria-hidden="true">
+    <div className="@container relative size-[min(88vw,380px,calc(100dvh-var(--wheel-reserve,15rem)))]" aria-hidden="true">
       <div className="absolute -inset-2 rounded-full bg-gold-500/10 blur-xl" />
       <div
         className={cn('relative size-full rounded-full border-4 border-gold-500/70 shadow-2xl', spin && 'animate-roulette')}
@@ -173,11 +199,10 @@ const Wheel = ({ guests, rotation, spin, winnerId }: WheelProps) => {
               >
                 <Avatar
                   participant={guest}
-                  size={avatarSize}
                   className={cn(avatarClass, winnerId === guest.id && 'ring-gold-400')}
                 />
                 {count <= 12 && (
-                  <span className="max-w-16 truncate text-[11px] leading-none font-medium text-snow">{guest.name}</span>
+                  <span className="max-w-[17cqw] truncate text-[max(9px,2.9cqw)] leading-none font-medium text-snow">{guest.name}</span>
                 )}
               </span>
             </span>
@@ -198,6 +223,7 @@ const BURST_ANGLES = Array.from({ length: 12 }, (_, index) => index * 30)
 
 /** The big moment on the winner's phone. */
 const ShotScreen = ({ winner, onDone }: { winner: Participant; onDone: () => void }) => {
+  useLockBodyScroll()
   // The screen fades in a beat after the wheel stops, so the winner sees it land first.
   useEffect(() => {
     const timer = window.setTimeout(() => navigator.vibrate?.([250, 100, 250, 100, 500]), SHOT_DELAY_MS)
@@ -209,7 +235,7 @@ const ShotScreen = ({ winner, onDone }: { winner: Participant; onDone: () => voi
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="shot-title"
-      className="fixed inset-0 z-50 flex animate-rise flex-col items-center justify-center bg-pine-950 px-6 text-center [animation-delay:1100ms]"
+      className="fixed inset-0 z-50 flex h-dvh animate-rise touch-none flex-col items-center justify-center overflow-hidden overscroll-none bg-pine-950 px-6 text-center [animation-delay:1100ms]"
     >
       <div className="pointer-events-none absolute top-1/2 left-1/2 size-[140vmin] -translate-1/2 rounded-full bg-[radial-gradient(circle,var(--color-gold-500)_0%,transparent_60%)] opacity-25" />
       <div className="relative">
