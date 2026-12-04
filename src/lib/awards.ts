@@ -1,3 +1,4 @@
+import { computeTasteMatches, mostAlikePair } from './buddies'
 import { formatScore } from './format'
 import { computeGuesserStats, pickBestNose } from './guesses'
 import type { Beer, Guess, Participant, Rating } from './types'
@@ -30,6 +31,7 @@ export interface RaterStats {
 export type AwardId =
   | 'average-beer'
   | 'average-rater'
+  | 'taste-twins'
   | 'kind-rater'
   | 'harsh-rater'
   | 'best-nose'
@@ -174,6 +176,22 @@ export const computeAwards = (
       detail: 'øyne fra gjengen',
       score: averageRater.value,
       scoreLabel: 'avvik',
+    })
+  }
+
+  const twins = mostAlikePair(computeTasteMatches(participants, ratings, beers.length))
+  if (twins && participants.length >= 3) {
+    awards.push({
+      id: 'taste-twins',
+      emoji: '👯',
+      title: 'Kveldens smakstvillinger',
+      description: 'De to som ga mest like terningkast',
+      winners: [twins.a.name, twins.b.name],
+      people: [twins.a, twins.b],
+      detail: `Helt like på ${twins.identical} av ${twins.shared} øl`,
+      score: twins.percent,
+      scoreLabel: '% match',
+      scoreDecimals: 0,
     })
   }
 

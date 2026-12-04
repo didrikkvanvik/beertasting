@@ -25,7 +25,7 @@ export const ParticipantView = ({ data, participantId, onParticipantChange }: Pa
     <>
       {data.session.status === 'lobby' && <LobbyScreen data={data} me={me} />}
       {data.session.status === 'tasting' && <TastingScreen data={data} me={me} />}
-      {data.session.status === 'results' && <ResultsView data={data} />}
+      {data.session.status === 'results' && <ResultsView data={data} participantId={me.id} />}
 
       {data.session.status === 'lobby' && (
         <Button variant="ghost" size="sm" className="self-center" onClick={() => onParticipantChange(null)}>

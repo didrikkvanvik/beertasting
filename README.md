@@ -105,6 +105,7 @@ src/
   features/results/          Prisutdeling og totalliste
   lib/awards.ts              ren kåringslogikk (+ tester)
   lib/stats.ts               statistikk til grafene (+ tester)
+  lib/buddies.ts             smaksbuddy, smaksmotpol og smakstvillinger (+ tester)
   lib/nudges.ts              hvem mangler terningkast/beskrivelse, påminnelser (+ tester)
 ```
 

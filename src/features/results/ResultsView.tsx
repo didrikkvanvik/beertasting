@@ -4,22 +4,26 @@ import { Card, Eyebrow } from '../../components/Card'
 import { Die } from '../../components/Die'
 import { computeAwards, computeBeerStats } from '../../lib/awards'
 import { beerMeta, formatScore } from '../../lib/format'
+import { computeTasteMatches } from '../../lib/buddies'
 import { computeBeerSpread } from '../../lib/stats'
 import { AwardCard } from './AwardCard'
 import { cn } from '../../lib/cn'
 import { StatsSection } from './StatsSection'
+import { TasteBuddyCard } from './TasteBuddyCard'
 import { useCountUpWhen } from '../../lib/useCountUp'
 import { useInView } from '../../lib/useInView'
 
 interface ResultsViewProps {
   data: TastingData
+  /** The guest viewing, for their personal taste-buddy card. Left out for the admin. */
+  participantId?: string
 }
 
 /**
  * Award ceremony. Awards appear one at a time as the admin reveals them; the full
  * leaderboard shows once everything is out.
  */
-export const ResultsView = ({ data }: ResultsViewProps) => {
+export const ResultsView = ({ data, participantId }: ResultsViewProps) => {
   const awards = computeAwards(data.beers, data.participants, data.ratings, data.guesses)
   const revealedCount = Math.min(data.session.awards_revealed, awards.length)
   const allRevealed = revealedCount >= awards.length
@@ -71,6 +75,12 @@ export const ResultsView = ({ data }: ResultsViewProps) => {
 
       {allRevealed && awards.length > 0 && (
         <>
+          {participantId && (
+            <TasteBuddyCard
+              participantId={participantId}
+              matches={computeTasteMatches(data.participants, data.ratings, data.beers.length)}
+            />
+          )}
           <Leaderboard data={data} />
           <StatsSection data={data} />
         </>
