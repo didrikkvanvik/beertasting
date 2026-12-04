@@ -6,6 +6,8 @@ import { Die } from '../../components/Die'
 import { cn } from '../../lib/cn'
 import { formatAbv, formatScore } from '../../lib/format'
 import { computeGuessFacts } from '../../lib/guesses'
+import { topTags } from '../../lib/tags'
+import { TopTags } from '../../components/TopTags'
 import {
   computeAbvPoints,
   computeBeerSpread,
@@ -61,6 +63,11 @@ export const StatsSection = ({ data }: { data: TastingData }) => {
       <ChartCard title="Hvem ga hva?" description="Alle terningkast, rad for rad.">
         <ScoreHeatmap data={data} beers={beersInOrder} />
       </ChartCard>
+      {topTags(data.ratings, 1).length > 0 && (
+        <ChartCard title="Smaksprofil" description="De mest brukte stikkordene for hver øl. Tallet er hvor mange som valgte det.">
+          <TasteProfile data={data} beers={beersInOrder} />
+        </ChartCard>
+      )}
       {judges.length > 1 && (
         <ChartCard title="Dommer mot gjengen" description="Hvor mange øyne over eller under snittet hver dommer lå i gjennomsnitt.">
           <JudgeChart judges={judges} />
@@ -391,5 +398,30 @@ const AbvScatter = ({ points }: { points: AbvPoint[] }) => {
       </figcaption>
       <BeerKey beers={points.map((point) => point.beer).sort((a, b) => a.position - b.position)} />
     </figure>
+  )
+}
+
+// ------------------------------------------------------------ taste profile
+
+const TasteProfile = ({ data, beers }: { data: TastingData; beers: Beer[] }) => {
+  return (
+    <ol className="flex flex-col gap-4">
+      {beers.map((beer, index) => {
+        const tags = topTags(data.ratings, 4, beer.id)
+        return (
+          <li key={beer.id}>
+            <p className="text-sm font-medium">
+              <span className="mr-1.5 font-display font-semibold text-gold-400">#{beer.position}</span>
+              {beer.name}
+            </p>
+            {tags.length === 0 ? (
+              <p className="mt-1 text-sm text-pine-300">Ingen stikkord.</p>
+            ) : (
+              <TopTags tags={tags} startDelay={index * 150} className="mt-2 justify-start" />
+            )}
+          </li>
+        )
+      })}
+    </ol>
   )
 }
