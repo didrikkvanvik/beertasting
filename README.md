@@ -6,7 +6,7 @@ En liten, mobilvennlig web-app for ølsmaking på julebord. Gjestene skanner en 
 
 ## Funksjoner
 
-- **Gjester:** bli med med navn (huskes i `localStorage`, så refresh eller låst skjerm gir ikke duplikater), terningkast + kommentar, kan endre til neste øl starter.
+- **Gjester:** bli med med navn og en valgfri selfie (frontkameraet åpnes på mobil; bildet krympes til 256×256 før opplasting), (huskes i `localStorage`, så refresh eller låst skjerm gir ikke duplikater), terningkast + kommentar, kan endre til neste øl starter.
 - **Admin** (skjult innlogging: trykk tre ganger raskt på navnet ditt øverst til høyre, eller på «Juleølsmaking»-tittelen, og skriv inn admin-passordet):
   - Innloggingen huskes på enheten. Trykk tre ganger på «Admin»-merket (eller bruk «Flere valg» nederst) for å logge ut.
   - Legg inn, rediger, sorter og slett øl direkte i appen.
@@ -27,7 +27,8 @@ En liten, mobilvennlig web-app for ølsmaking på julebord. Gjestene skanner en 
 2. Når prosjektet er klart: åpne **SQL Editor → New query**.
 3. Åpne [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), og **bytt ut admin-passordet** på linjen med `bytt-meg-ut-julenisse` til noe hemmelig (minst 8 tegn).
 4. Lim inn hele filen i SQL-editoren og klikk **Run**. Den lager tabeller, sikkerhetsregler (RLS), funksjoner og slår på Realtime.
-5. Hent nøklene: klikk **Connect** øverst (eller **Project Settings → API**) og kopier
+5. Lag en ny query, lim inn [`supabase/migrations/0002_avatars.sql`](supabase/migrations/0002_avatars.sql) og klikk **Run**. Den lager en offentlig Storage-bøtte `avatars` for selfies, og lar gjester bare laste opp små JPEG-filer (ikke liste, endre eller slette).
+6. Hent nøklene: klikk **Connect** øverst (eller **Project Settings → API**) og kopier
    - **Project URL** → `VITE_SUPABASE_URL`
    - **Publishable key** (`sb_publishable_…`) → `VITE_SUPABASE_PUBLISHABLE_KEY`
 
@@ -70,7 +71,8 @@ Tips: Test hele flyten kvelden før med et par faner, og trykk **Nullstill alt (
 ## Start på nytt
 
 - Fra appen: **Flere valg og nullstilling** nederst i adminvisningen.
-- Hele databasen: kjør [`supabase/reset.sql`](supabase/reset.sql) og deretter `0001_init.sql` på nytt.
+- Hele databasen: kjør [`supabase/reset.sql`](supabase/reset.sql) og deretter `0001_init.sql` og `0002_avatars.sql` på nytt.
+- Selfies: tøm bøtta under **Storage → avatars** i Supabase.
 
 ## Utvikling
 
@@ -86,6 +88,7 @@ npm run lint       # oxlint
 ```
 supabase/
   migrations/0001_init.sql   tabeller, RLS, realtime og RPC-funksjoner
+  migrations/0002_avatars.sql  Storage-bøtte og policy for selfies
   reset.sql                  sletter alt
 src/
   api/                       TanStack Query: spørringer, realtime-sync og mutasjoner (RPC)

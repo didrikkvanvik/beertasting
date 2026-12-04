@@ -2,6 +2,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { useState } from 'react'
 import type { AdminActions } from '../../api/mutations'
 import type { TastingData } from '../../api/queries'
+import { Avatar } from '../../components/Avatar'
 import { BeerHero } from '../../components/BeerHero'
 import { Button } from '../../components/Button'
 import { Card, Eyebrow } from '../../components/Card'
@@ -113,7 +114,8 @@ const ParticipantsCard = ({ data, actions }: PanelProps) => (
     ) : (
       <ul className="mt-3 flex flex-wrap gap-2">
         {data.participants.map((participant) => (
-          <li key={participant.id} className="flex items-center gap-1 rounded-full bg-white/8 py-1 pr-1 pl-3 text-sm">
+          <li key={participant.id} className="flex items-center gap-2 rounded-full bg-white/8 py-1 pr-1 pl-1 text-sm">
+            <Avatar participant={participant} size="sm" />
             {participant.name}
             <button
               type="button"
@@ -187,8 +189,9 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
                   done ? 'bg-gold-500/15 text-snow' : 'bg-white/5 text-pine-300',
                 )}
               >
+                <Avatar participant={participant} size="sm" className={done ? undefined : 'opacity-50 grayscale'} />
+                <span className="min-w-0 flex-1 truncate">{participant.name}</span>
                 <span aria-hidden="true">{done ? '✅' : '⏳'}</span>
-                <span className="truncate">{participant.name}</span>
                 <span className="sr-only">{done ? 'har ratet' : 'venter'}</span>
               </li>
             )

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { uploadAvatar } from '../lib/avatar'
 import { getSupabase } from '../lib/supabase'
 import type { BeerInput } from '../lib/types'
 import { queryKeys } from './queries'
@@ -25,8 +26,29 @@ const useRpcMutation = <TVars, TResult = void>(
 
 // ---------------------------------------------------------------- guests
 
+export interface JoinVars {
+  name: string
+  /** Already compressed selfie, optional. */
+  photo: Blob | null
+}
+
 export const useJoinMutation = () =>
-  useRpcMutation((name: string) => callRpc<string>('join_session', { p_name: name }), [queryKeys.participants])
+  useRpcMutation(
+    async ({ name, photo }: JoinVars) => {
+      const avatarPath = photo ? await uploadAvatar(photo) : null
+      return callRpc<string>('join_session', { p_name: name, p_avatar_path: avatarPath })
+    },
+    [queryKeys.participants],
+  )
+
+export const useSetAvatarMutation = () =>
+  useRpcMutation(
+    async ({ participantId, photo }: { participantId: string; photo: Blob }) => {
+      const avatarPath = await uploadAvatar(photo)
+      await callRpc('set_avatar', { p_participant_id: participantId, p_avatar_path: avatarPath })
+    },
+    [queryKeys.participants],
+  )
 
 export interface SubmitRatingVars {
   participantId: string

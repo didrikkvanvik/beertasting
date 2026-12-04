@@ -5,6 +5,8 @@ drop function if exists
   public.assert_admin(text),
   public.touch_session(),
   public.join_session(text),
+  public.join_session(text, text),
+  public.set_avatar(uuid, text),
   public.submit_rating(uuid, uuid, integer, text),
   public.admin_check(text),
   public.admin_upsert_beer(text, uuid, text, text, text, numeric),
@@ -18,3 +20,4 @@ drop function if exists
   public.admin_set_awards_revealed(text, integer),
   public.admin_remove_participant(text, uuid),
   public.admin_reset(text, boolean);
+-- Uploaded selfies live in Storage → avatars; empty the bucket there if you want them gone.

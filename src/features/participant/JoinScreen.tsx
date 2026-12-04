@@ -3,6 +3,8 @@ import { useJoinMutation } from '../../api/mutations'
 import { Button } from '../../components/Button'
 import { Card, Eyebrow } from '../../components/Card'
 import { ErrorText } from '../../components/Layout'
+import { PhotoPicker } from '../../components/PhotoPicker'
+import { usePhoto } from '../../lib/usePhoto'
 
 interface JoinScreenProps {
   onJoined: (participantId: string) => void
@@ -12,12 +14,13 @@ interface JoinScreenProps {
 export const JoinScreen = ({ onJoined }: JoinScreenProps) => {
   const [name, setName] = useState('')
   const join = useJoinMutation()
+  const photo = usePhoto()
   const trimmed = name.trim()
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!trimmed) return
-    join.mutate(trimmed, { onSuccess: onJoined })
+    join.mutate({ name: trimmed, photo: photo.photo }, { onSuccess: onJoined })
   }
 
   return (
@@ -32,6 +35,13 @@ export const JoinScreen = ({ onJoined }: JoinScreenProps) => {
 
       <Card>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <PhotoPicker
+            previewUrl={photo.previewUrl}
+            onPick={(file) => void photo.pick(file)}
+            busy={photo.isProcessing}
+            label={photo.previewUrl ? 'Ta nytt bilde' : 'Ta en selfie (valgfritt)'}
+          />
+          <ErrorText error={photo.error} />
           <div className="flex flex-col gap-2">
             <Eyebrow>Bli med</Eyebrow>
             <label htmlFor="participant-name" className="font-display text-xl font-bold">
@@ -52,7 +62,7 @@ export const JoinScreen = ({ onJoined }: JoinScreenProps) => {
             />
           </div>
           <ErrorText error={join.error} />
-          <Button type="submit" size="lg" fullWidth disabled={!trimmed || join.isPending}>
+          <Button type="submit" size="lg" fullWidth disabled={!trimmed || join.isPending || photo.isProcessing}>
             {join.isPending ? 'Blir med …' : 'Bli med'}
           </Button>
         </form>
