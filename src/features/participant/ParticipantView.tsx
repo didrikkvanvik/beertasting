@@ -23,7 +23,7 @@ export const ParticipantView = ({ data, participantId, onParticipantChange, show
 
   if (!me) {
     if (data.session.status === 'results') return <ResultsView data={data} />
-    return <JoinScreen onJoined={onParticipantChange} />
+    return <JoinScreen onJoined={onParticipantChange} participants={data.participants} />
   }
 
   return (

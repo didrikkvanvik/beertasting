@@ -4,14 +4,18 @@ import { Button } from '../../components/Button'
 import { Card, Eyebrow } from '../../components/Card'
 import { ErrorText } from '../../components/Layout'
 import { PhotoPicker } from '../../components/PhotoPicker'
+import { ReclaimCard } from './ReclaimCard'
+import type { Participant } from '../../lib/types'
 import { usePhoto } from '../../lib/usePhoto'
 
 interface JoinScreenProps {
   onJoined: (participantId: string) => void
+  /** Guests already in, so someone on a new browser can pick themselves instead of joining twice. */
+  participants?: readonly Participant[]
 }
 
 /** First screen for guests: take a selfie, type your name and you're in. */
-export const JoinScreen = ({ onJoined }: JoinScreenProps) => {
+export const JoinScreen = ({ onJoined, participants = [] }: JoinScreenProps) => {
   const [name, setName] = useState('')
   const join = useJoinMutation()
   const photo = usePhoto()
@@ -70,6 +74,8 @@ export const JoinScreen = ({ onJoined }: JoinScreenProps) => {
           </Button>
         </form>
       </Card>
+
+      {participants.length > 0 && <ReclaimCard participants={participants} onPick={onJoined} />}
     </div>
   )
 }

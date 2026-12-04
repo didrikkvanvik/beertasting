@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSubmitRatingMutation } from '../../api/mutations'
 import type { TastingData } from '../../api/queries'
 import { BeerHero } from '../../components/BeerHero'
@@ -153,6 +153,23 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only restart the timer when the comment changes
   }, [comment])
+
+  // Locking the phone or switching app right after typing must not lose the note:
+  // save straight away when the page is hidden instead of waiting for the timer.
+  const latest = useRef({ score, comment, tags, savedComment })
+  useEffect(() => {
+    latest.current = { score, comment, tags, savedComment }
+  })
+  useEffect(() => {
+    const flush = () => {
+      if (document.visibilityState !== 'hidden') return
+      const { score: s, comment: c, tags: t, savedComment: saved } = latest.current
+      if (s === null || c.trim() === saved) return
+      mutate({ participantId, beerId: beer.id, score: s, comment: c.trim(), tags: t })
+    }
+    document.addEventListener('visibilitychange', flush)
+    return () => document.removeEventListener('visibilitychange', flush)
+  }, [mutate, participantId, beer.id])
 
   const status = submit.isPending
     ? 'Lagrer …'
