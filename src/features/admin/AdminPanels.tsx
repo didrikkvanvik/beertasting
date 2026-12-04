@@ -333,45 +333,74 @@ export const AdminResults = ({ data, actions }: PanelProps) => {
 
 // ------------------------------------------------------------------ always
 
-export const DangerZone = ({ data, actions, onLogout }: PanelProps & { onLogout: () => void }) => (
-  <details className="rounded-xl border border-berry-500/20 bg-pine-950/40 p-5">
-    <summary className="cursor-pointer font-semibold text-berry-400">Flere valg og nullstilling</summary>
-    <div className="mt-4 flex flex-col gap-2">
-      <ErrorText error={actions.reset.error ?? actions.showResults.error} />
-      {data.session.status === 'tasting' && (
-        <Button variant="secondary" fullWidth onClick={() => actions.showResults.mutate()}>
-          Hopp rett til kåringene
+type ResetKind = 'ratings' | 'everything'
+
+const RESET_COPY: Record<ResetKind, { title: string; confirmLabel: string; keeps: string }> = {
+  ratings: {
+    title: 'Start på nytt for alle?',
+    confirmLabel: 'Ja, start på nytt',
+    keeps: 'Deltakere, selfies, øl og lure øl beholdes.',
+  },
+  everything: {
+    title: 'Slette alt og alle?',
+    confirmLabel: 'Ja, slett alt',
+    keeps: 'Bare ølene og de lure ølene beholdes. Gjestene må bli med på nytt.',
+  },
+}
+
+/** Rarely used actions: skip to awards, start over, log out. Destructive steps ask first. */
+export const DangerZone = ({ data, actions, onLogout }: PanelProps & { onLogout: () => void }) => {
+  const [pendingReset, setPendingReset] = useState<ResetKind | null>(null)
+  const copy = pendingReset ? RESET_COPY[pendingReset] : null
+  const deleted = [
+    'alle terningkast',
+    'beskrivelser',
+    'stikkord',
+    ...(data.guesses.length > 0 ? ['gjetninger'] : []),
+    ...(pendingReset === 'everything' ? ['alle deltakere'] : []),
+  ]
+
+  return (
+    <details className="rounded-xl border border-berry-500/20 bg-pine-950/40 p-5">
+      <summary className="cursor-pointer font-semibold text-berry-400">Flere valg og nullstilling</summary>
+      <div className="mt-4 flex flex-col gap-2">
+        <ErrorText error={actions.reset.error ?? actions.showResults.error} />
+        {data.session.status === 'tasting' && (
+          <Button variant="secondary" fullWidth onClick={() => actions.showResults.mutate()}>
+            Hopp rett til kåringene
+          </Button>
+        )}
+        <Button variant="danger" fullWidth disabled={actions.reset.isPending} onClick={() => setPendingReset('ratings')}>
+          Start på nytt for alle
         </Button>
-      )}
-      <Button
-        variant="danger"
-        fullWidth
-        onClick={() => {
-          if (window.confirm('Tilbake til lobbyen og slette alle terningkast? Deltakere og øl beholdes.')) {
-            actions.reset.mutate(false)
-          }
-        }}
+        <p className="mb-2 text-xs text-pine-300">
+          Sletter alle ratinger og sender alle tilbake til startskjermen. Deltakere og øl beholdes.
+        </p>
+        <Button variant="danger" fullWidth disabled={actions.reset.isPending} onClick={() => setPendingReset('everything')}>
+          Nullstill alt (behold øl)
+        </Button>
+        <p className="text-xs text-pine-300">Fint etter en testrunde før gjestene kommer.</p>
+        <Button variant="secondary" fullWidth className="mt-2" onClick={onLogout}>
+          Logg ut som admin
+        </Button>
+      </div>
+      <ConfirmDialog
+        open={copy !== null}
+        onOpenChange={(open) => !open && setPendingReset(null)}
+        title={copy?.title ?? ''}
+        description={`Alle mobiler går tilbake til startskjermen. ${copy?.keeps ?? ''}`}
+        confirmLabel={copy?.confirmLabel ?? ''}
+        confirmVariant="danger"
+        cancelLabel="Avbryt"
+        onConfirm={() => pendingReset && actions.reset.mutate(pendingReset === 'everything')}
       >
-        Nullstill terningkast
-      </Button>
-      <Button
-        variant="danger"
-        fullWidth
-        onClick={() => {
-          if (window.confirm('Slette alle terningkast OG alle deltakere? Ølene beholdes.')) {
-            actions.reset.mutate(true)
-          }
-        }}
-      >
-        Nullstill alt (behold øl)
-      </Button>
-      <p className="text-xs text-pine-300">Fint for å teste appen før gjestene kommer.</p>
-      <Button variant="secondary" fullWidth className="mt-2" onClick={onLogout}>
-        Logg ut som admin
-      </Button>
-    </div>
-  </details>
-)
+        <p className="mt-4 text-sm text-snow">
+          Dette slettes: {joinNames(deleted)}. <span className="text-berry-400">Det kan ikke angres.</span>
+        </p>
+      </ConfirmDialog>
+    </details>
+  )
+}
 
 /** Small done/missing marker for a guest's dice score or note. */
 const StatusIcon = ({ kind, done }: { kind: 'dice' | 'note'; done: boolean }) => (

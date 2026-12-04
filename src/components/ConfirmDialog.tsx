@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog'
 import type { ReactNode } from 'react'
-import { Button } from './Button'
+import { Button, type ButtonProps } from './Button'
 
 interface ConfirmDialogProps {
   open: boolean
@@ -10,6 +10,8 @@ interface ConfirmDialogProps {
   confirmLabel: string
   cancelLabel?: string
   onConfirm: () => void
+  /** Use `danger` for destructive actions. Defaults to `primary`. */
+  confirmVariant?: ButtonProps['variant']
   /** Extra content between the description and the buttons. */
   children?: ReactNode
 }
@@ -23,6 +25,7 @@ export const ConfirmDialog = ({
   confirmLabel,
   cancelLabel = 'Vent litt',
   onConfirm,
+  confirmVariant = 'primary',
   children,
 }: ConfirmDialogProps) => (
   <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -39,6 +42,7 @@ export const ConfirmDialog = ({
             </Button>
           </Dialog.Close>
           <Button
+            variant={confirmVariant}
             fullWidth
             onClick={() => {
               onConfirm()
