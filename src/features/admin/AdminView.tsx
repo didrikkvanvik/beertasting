@@ -61,11 +61,11 @@ export const AdminView = ({ data, adminKey, onLogout, participantId, onParticipa
         {tab === 'beers' ? (
           <BeerPage data={data} actions={actions} />
         ) : tab === 'taste' ? (
-          <ParticipantView data={data} participantId={participantId} onParticipantChange={onParticipantChange} showRoulette={false} />
+          <ParticipantView data={data} participantId={participantId} onParticipantChange={onParticipantChange} showRoulette={false} canGuess={false} />
         ) : (
           <>
             {data.session.status === 'lobby' && <AdminLobby data={data} actions={actions} onOpenBeers={() => setTab('beers')} />}
-            {data.session.status === 'tasting' && <AdminTasting data={data} actions={actions} />}
+            {data.session.status === 'tasting' && <AdminTasting data={data} actions={actions} adminParticipantId={participantId} />}
             {data.session.status === 'results' && (
               <>
                 <AdminResults data={data} actions={actions} />

@@ -24,10 +24,12 @@ const COMMENT_MAX = 280
 interface TastingScreenProps {
   data: TastingData
   me: Participant
+  /** Off for the admin, who knows which beer is which. */
+  canGuess?: boolean
 }
 
 /** The main screen during tasting: the current beer and your dice score. */
-export const TastingScreen = ({ data, me }: TastingScreenProps) => {
+export const TastingScreen = ({ data, me, canGuess = true }: TastingScreenProps) => {
   const beer = data.beers.find((candidate) => candidate.id === data.session.current_beer_id)
 
   if (!beer) {
@@ -82,14 +84,14 @@ export const TastingScreen = ({ data, me }: TastingScreenProps) => {
         )}
       </Card>
 
-      {data.session.blind && beer.revealed && (
+      {canGuess && data.session.blind && beer.revealed && (
         <GuessVerdict key={`verdict-${beer.id}`} beer={beer} options={guessOptions} guesses={data.guesses} participantId={me.id} />
       )}
 
       {/* Remount the form for every new beer so it starts empty. */}
       <RatingForm key={beer.id} beer={beer} participantId={me.id} existing={myRating} />
 
-      {data.session.blind && data.beers.length > 1 && (
+      {canGuess && data.session.blind && data.beers.length > 1 && (
         <GuessCard key={`guess-${beer.id}`} beer={beer} options={guessOptions} guesses={data.guesses} participantId={me.id} />
       )}
 

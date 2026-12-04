@@ -160,7 +160,14 @@ const ParticipantsCard = ({ data, actions }: PanelProps) => (
 
 type TastingStep = 'reveal' | 'next'
 
-export const AdminTasting = ({ data, actions }: PanelProps) => {
+export const AdminTasting = ({
+  data,
+  actions,
+  adminParticipantId,
+}: PanelProps & {
+  /** The admin's own guest profile when they taste along; left out of «Gjett ølen». */
+  adminParticipantId: string | null
+}) => {
   // Step waiting for confirmation because not everyone has rated yet.
   const [unconfirmed, setUnconfirmed] = useState<TastingStep | null>(null)
   const beer = data.beers.find((candidate) => candidate.id === data.session.current_beer_id)
@@ -174,7 +181,11 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
   const average = beerRatings.length
     ? beerRatings.reduce((sum, rating) => sum + rating.score, 0) / beerRatings.length
     : null
-  const guessSummary = summarizeBeerGuesses(beer.id, data.guesses)
+  const guessSummary = summarizeBeerGuesses(
+    beer.id,
+    data.guesses.filter((guess) => guess.participant_id !== adminParticipantId),
+  )
+  const guesserCount = data.participants.filter((participant) => participant.id !== adminParticipantId).length
   const missing = data.participants.filter((participant) => !ratedIds.has(participant.id))
   const progress = computeProgress(data.participants, data.ratings, beer.id)
   const toRemind = progress.filter(needsReminder)
@@ -253,7 +264,7 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
         )}
         {data.session.blind && (
           <p className="mt-3 text-sm text-pine-300">
-            Gjett ølen: {guessSummary.total} av {data.participants.length} har gjettet
+            Gjett ølen: {guessSummary.total} av {guesserCount} har gjettet
             {beer.revealed && guessSummary.total > 0 && (
               <span className="text-gold-300"> · {guessSummary.correct} riktig</span>
             )}
