@@ -19,15 +19,15 @@ export const DiceRating = ({ value, onChange, disabled = false }: DiceRatingProp
 
   return (
     <fieldset disabled={disabled} className="min-w-0">
-      <legend className="mb-3 text-sm font-medium text-pine-300">Ditt terningkast</legend>
+      <legend className="mb-3 text-sm font-medium text-snow">Ditt terningkast</legend>
       <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
         {[1, 2, 3, 4, 5, 6].map((score) => (
           <label
             key={score}
             className={cn(
-              'group relative flex cursor-pointer flex-col items-center rounded-2xl p-1.5 transition',
+              'group relative flex cursor-pointer flex-col items-center rounded-xl p-1.5 transition',
               'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-gold-400',
-              'has-checked:bg-gold-500/15 has-checked:ring-2 has-checked:ring-gold-500',
+              'has-checked:ring-1 has-checked:ring-gold-400/70',
               'hover:bg-white/5',
             )}
           >

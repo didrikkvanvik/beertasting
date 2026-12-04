@@ -26,8 +26,8 @@ export const JoinScreen = ({ onJoined }: JoinScreenProps) => {
   return (
     <div className="flex flex-1 flex-col justify-center gap-6 animate-rise">
       <div className="text-center">
-        <p className="text-6xl" aria-hidden="true">🎄</p>
-        <h1 className="mt-4 font-display text-4xl leading-tight font-black text-balance">
+        <Eyebrow>Julebord · ølsmaking</Eyebrow>
+        <h1 className="mt-3 font-display text-4xl leading-[1.1] font-semibold tracking-tight text-balance">
           Velkommen til juleølsmaking
         </h1>
         <p className="mt-3 text-pine-300">Smak, kast terningen og kår kveldens beste juleøl.</p>
@@ -44,7 +44,7 @@ export const JoinScreen = ({ onJoined }: JoinScreenProps) => {
           <ErrorText error={photo.error} />
           <div className="flex flex-col gap-2">
             <Eyebrow>Bli med</Eyebrow>
-            <label htmlFor="participant-name" className="font-display text-xl font-bold">
+            <label htmlFor="participant-name" className="text-base font-semibold">
               Hva heter du?
             </label>
             <input
@@ -58,7 +58,7 @@ export const JoinScreen = ({ onJoined }: JoinScreenProps) => {
               enterKeyHint="go"
               required
               placeholder="Navnet ditt"
-              className="h-14 rounded-2xl border border-white/10 bg-pine-950/60 px-4 text-lg text-snow placeholder:text-pine-300/60 focus:border-gold-500 focus:outline-none"
+              className="h-14 rounded-xl border border-white/10 bg-pine-950/60 px-4 text-lg text-snow placeholder:text-pine-300/60 focus:border-gold-500 focus:outline-none"
             />
           </div>
           <ErrorText error={join.error} />

@@ -21,7 +21,7 @@ export const AdminLoginDialog = ({ open, onOpenChange, adminKey, onLogin, onLogo
   <Dialog.Root open={open} onOpenChange={onOpenChange}>
     <Dialog.Portal>
       <Dialog.Overlay className="fixed inset-0 z-40 bg-pine-950/80 backdrop-blur-sm" />
-      <Dialog.Content className="fixed inset-x-4 top-1/2 z-50 mx-auto max-w-sm -translate-y-1/2 rounded-3xl border border-white/10 bg-pine-800 p-6 shadow-2xl animate-rise focus:outline-none">
+      <Dialog.Content className="fixed inset-x-4 top-1/2 z-50 mx-auto max-w-sm -translate-y-1/2 rounded-xl border border-white/10 bg-pine-800 p-6 shadow-2xl animate-rise focus:outline-none">
         {adminKey ? (
           <LoggedIn
             onLogout={() => {
@@ -83,7 +83,7 @@ const LoginForm = ({ onLogin }: { onLogin: (key: string) => void }) => {
         enterKeyHint="go"
         placeholder="Passord"
         aria-invalid={error !== null}
-        className="h-12 rounded-2xl border border-white/10 bg-pine-950/60 px-4 text-snow placeholder:text-pine-300/60 focus:border-gold-500 focus:outline-none"
+        className="h-12 rounded-xl border border-white/10 bg-pine-950/60 px-4 text-snow placeholder:text-pine-300/60 focus:border-gold-500 focus:outline-none"
       />
       <ErrorText error={error} />
       <div className="flex gap-2">

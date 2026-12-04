@@ -18,7 +18,7 @@ export const BeerEditor = ({ beers, actions }: BeerEditorProps) => {
 
   return (
     <Card aria-labelledby="beer-editor-title">
-      <h2 id="beer-editor-title" className="font-display text-xl font-bold">
+      <h2 id="beer-editor-title" className="text-base font-semibold">
         Kveldens øl <span className="text-pine-300">({beers.length})</span>
       </h2>
       <p className="mt-1 text-sm text-pine-300">Rekkefølgen her er serveringsrekkefølgen.</p>
@@ -31,8 +31,8 @@ export const BeerEditor = ({ beers, actions }: BeerEditorProps) => {
                 <BeerForm actions={actions} beer={beer} onDone={() => setEditingId(null)} />
               </li>
             ) : (
-              <li key={beer.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-pine-950/50 p-2 pl-3">
-                <span className="w-5 text-center font-display font-black text-gold-400">{beer.position}</span>
+              <li key={beer.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-pine-950/50 p-2 pl-3">
+                <span className="w-5 text-center font-display font-semibold text-gold-400">{beer.position}</span>
                 <span className="min-w-0 flex-1 basis-40">
                   <span className="block font-semibold break-words">{beer.name}</span>
                   {beerMeta(beer) && <span className="block text-xs text-pine-300">{beerMeta(beer)}</span>}

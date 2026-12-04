@@ -26,15 +26,15 @@ export const Die = ({ value, className, tone = 'snow' }: DieProps) => {
       aria-hidden="true"
       className={cn(
         'size-12 shrink-0',
-        tone === 'snow' && 'fill-snow text-berry-500',
-        tone === 'gold' && 'fill-gold-500 text-pine-950',
-        tone === 'muted' && 'fill-white/5 text-pine-300',
+        tone === 'snow' && 'fill-pine-700 text-snow/85',
+        tone === 'gold' && 'fill-gold-400 text-pine-950',
+        tone === 'muted' && 'fill-pine-700/50 text-pine-300/60',
         className,
       )}
     >
-      <rect x="1" y="1" width="28" height="28" rx="7" className="stroke-black/10" strokeWidth="1" />
+      <rect x="1" y="1" width="28" height="28" rx="7" className="stroke-white/8" strokeWidth="1" />
       {pips.map((pip) => (
-        <circle key={pip} cx={8 + (pip % 3) * 7} cy={8 + Math.floor(pip / 3) * 7} r="2.6" fill="currentColor" />
+        <circle key={pip} cx={8 + (pip % 3) * 7} cy={8 + Math.floor(pip / 3) * 7} r="2.3" fill="currentColor" />
       ))}
     </svg>
   )

@@ -43,10 +43,9 @@
 
   body {
     @apply min-h-dvh bg-pine-900 font-sans text-snow antialiased;
-    background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, rgb(231 176 74 / 0.14), transparent 60%),
-      radial-gradient(ellipse 60% 40% at 100% 110%, rgb(194 65 59 / 0.16), transparent 60%);
+    background-image: radial-gradient(ellipse 90% 40% at 50% -5%, rgb(231 176 74 / 0.07), transparent 70%);
     background-attachment: fixed;
+    font-feature-settings: 'cv11', 'ss01';
   }
 
   :focus-visible {
@@ -58,7 +57,7 @@
 .snowflake {
   position: absolute;
   top: -2rem;
-  color: rgb(253 246 227 / 0.55);
+  color: rgb(253 246 227 / 0.5);
   animation: snowfall linear infinite;
   will-change: transform;
 }
