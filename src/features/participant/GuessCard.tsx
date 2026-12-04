@@ -3,7 +3,6 @@ import { useSubmitGuessMutation } from '../../api/mutations'
 import { Card } from '../../components/Card'
 import { ErrorText } from '../../components/Layout'
 import { cn } from '../../lib/cn'
-import { isCorrectGuess, summarizeBeerGuesses } from '../../lib/guesses'
 import type { Beer, Guess, GuessOption } from '../../lib/types'
 
 interface GuessCardProps {
@@ -33,7 +32,8 @@ export const GuessCard = ({ beer, options, guesses, participantId }: GuessCardPr
   const [pending, setPending] = useState<string | null>(null)
   const selected = pending ?? myGuess?.guessed_id ?? null
 
-  if (beer.revealed) return <GuessResult beer={beer} options={options} guesses={guesses} myGuess={myGuess} />
+  // After the reveal the verdict is shown at the top of the screen instead.
+  if (beer.revealed) return null
 
   const choose = (guessedId: string) => {
     setPending(guessedId)
@@ -86,45 +86,6 @@ export const GuessCard = ({ beer, options, guesses, participantId }: GuessCardPr
             <span aria-hidden="true">✓ </span>Gjetning lagret
           </>
         )}
-      </p>
-    </Card>
-  )
-}
-
-interface GuessResultProps {
-  beer: Beer
-  options: readonly GuessOption[]
-  guesses: readonly Guess[]
-  myGuess: Guess | undefined
-}
-
-const GuessResult = ({ beer, options, guesses, myGuess }: GuessResultProps) => {
-  const summary = summarizeBeerGuesses(beer.id, guesses)
-  if (summary.total === 0) return null
-
-  const correct = myGuess ? isCorrectGuess(myGuess) : null
-  const guessedName = options.find((candidate) => candidate.id === myGuess?.guessed_id)?.name
-
-  return (
-    <Card className="animate-rise text-center">
-      <p className="text-xs font-medium tracking-[0.12em] text-gold-400 uppercase">Gjett ølen</p>
-      {correct === null ? (
-        <p className="mt-2 font-display text-2xl font-semibold">Du gjettet ikke denne</p>
-      ) : correct ? (
-        <p className="mt-2 font-display text-2xl font-semibold text-gold-300">Riktig! Godt luktet.</p>
-      ) : (
-        <p className="mt-2 font-display text-2xl font-semibold">
-          {guessedName ? (
-            <>
-              Bom. Du tippet <span className="text-pine-300">{guessedName}</span>
-            </>
-          ) : (
-            'Bom!'
-          )}
-        </p>
-      )}
-      <p className="mt-2 text-sm text-pine-300">
-        {summary.correct} av {summary.total} gjettet riktig
       </p>
     </Card>
   )

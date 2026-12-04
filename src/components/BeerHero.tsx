@@ -41,9 +41,13 @@ export const BeerHero = ({ beer, total, hidden }: BeerHeroProps) => {
           <p className="mt-3 text-sm text-pine-300">Blindsmaking. Hva tror du det er?</p>
         </div>
       ) : (
-        <div className="mt-5 animate-rise" key="shown">
-          <h1 className="font-display text-4xl leading-[1.1] font-semibold tracking-tight text-balance">{beer.name}</h1>
-          {meta && <p className="mt-2 text-sm text-pine-300">{meta}</p>}
+        <div className="relative mt-5 perspective-[700px]" key="shown">
+          {/* A soft gold flash behind the name as it flips into view. */}
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-6 -inset-y-4 animate-glow rounded-full bg-gold-400/25 blur-2xl" />
+          <h1 className="relative origin-bottom animate-flip-in font-display text-4xl leading-[1.1] font-semibold tracking-tight text-balance">
+            {beer.name}
+          </h1>
+          {meta && <p className="relative mt-2 animate-rise text-sm text-pine-300 [animation-delay:350ms]">{meta}</p>}
         </div>
       )}
     </div>

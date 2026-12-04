@@ -25,6 +25,11 @@
   --animate-pop: pop 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
   --animate-rise: rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-reveal: reveal 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-flip-in: flip-in 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-glow: glow 1400ms ease-out both;
+  --animate-burst: burst 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-shake: shake 520ms ease-in-out both;
+  --animate-verdict: verdict 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 
   @keyframes pop {
     0% { transform: scale(0.85); }
@@ -33,6 +38,32 @@
   @keyframes reveal {
     0% { opacity: 0; transform: translateY(24px) scale(0.96); }
     60% { opacity: 1; }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes flip-in {
+    0% { opacity: 0; transform: rotateX(-95deg) translateY(10px); }
+    55% { opacity: 1; }
+    100% { opacity: 1; transform: rotateX(0) translateY(0); }
+  }
+  @keyframes glow {
+    0% { opacity: 0; transform: scale(0.6); }
+    35% { opacity: 1; }
+    100% { opacity: 0; transform: scale(1.4); }
+  }
+  @keyframes burst {
+    0% { opacity: 1; transform: rotate(var(--angle)) translateY(0) scale(0.2); }
+    70% { opacity: 1; }
+    100% { opacity: 0; transform: rotate(var(--angle)) translateY(-64px) scale(1); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(3px); }
+  }
+  @keyframes verdict {
+    0% { opacity: 0; transform: translateY(12px) scale(0.92); }
     100% { opacity: 1; transform: translateY(0) scale(1); }
   }
   @keyframes rise {
