@@ -22,6 +22,7 @@ import {
 import type { Beer } from '../../lib/types'
 import { useCountUpWhen } from '../../lib/useCountUp'
 import { useInView } from '../../lib/useInView'
+import { computeShotFacts } from '../../lib/roulette'
 
 /** Position on the 1–6 dice scale as a percentage (1 → 0 %, 6 → 100 %). */
 const scalePercent = (score: number): number => ((score - 1) / 5) * 100
@@ -41,7 +42,11 @@ export const StatsSection = ({ data }: { data: TastingData }) => {
   const distribution = computeDistribution(data.ratings)
   const judges = computeJudgeDeltas(data.participants, data.beers, data.ratings)
   const abvPoints = computeAbvPoints(data.beers, data.ratings)
-  const facts = [...computeFunFacts(data.participants, data.ratings), ...computeGuessFacts(data.beers, data.guesses)]
+  const facts = [
+    ...computeFunFacts(data.participants, data.ratings),
+    ...computeGuessFacts(data.beers, data.guesses),
+    ...computeShotFacts(data.participants, data.spins),
+  ]
   const beersInOrder = [...data.beers].sort((a, b) => a.position - b.position)
 
   return (

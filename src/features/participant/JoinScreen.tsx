@@ -10,7 +10,7 @@ interface JoinScreenProps {
   onJoined: (participantId: string) => void
 }
 
-/** First screen for guests: type your name and you're in. */
+/** First screen for guests: take a selfie, type your name and you're in. */
 export const JoinScreen = ({ onJoined }: JoinScreenProps) => {
   const [name, setName] = useState('')
   const join = useJoinMutation()
@@ -19,7 +19,7 @@ export const JoinScreen = ({ onJoined }: JoinScreenProps) => {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!trimmed) return
+    if (!trimmed || !photo.photo) return
     join.mutate({ name: trimmed, photo: photo.photo }, { onSuccess: onJoined })
   }
 
@@ -39,9 +39,12 @@ export const JoinScreen = ({ onJoined }: JoinScreenProps) => {
             previewUrl={photo.previewUrl}
             onPick={(file) => void photo.pick(file)}
             busy={photo.isProcessing}
-            label={photo.previewUrl ? 'Ta nytt bilde' : 'Ta en selfie (valgfritt)'}
+            label={photo.previewUrl ? 'Ta nytt bilde' : 'Ta en selfie'}
           />
           <ErrorText error={photo.error} />
+          {!photo.previewUrl && (
+            <p className="-mt-2 text-center text-sm text-pine-300">Bildet trengs til ruletten og kåringene.</p>
+          )}
           <div className="flex flex-col gap-2">
             <Eyebrow>Bli med</Eyebrow>
             <label htmlFor="participant-name" className="text-base font-semibold">
@@ -62,8 +65,8 @@ export const JoinScreen = ({ onJoined }: JoinScreenProps) => {
             />
           </div>
           <ErrorText error={join.error} />
-          <Button type="submit" size="lg" fullWidth disabled={!trimmed || join.isPending || photo.isProcessing}>
-            {join.isPending ? 'Blir med …' : 'Bli med'}
+          <Button type="submit" size="lg" fullWidth disabled={!trimmed || !photo.photo || join.isPending || photo.isProcessing}>
+            {join.isPending ? 'Blir med …' : photo.photo ? 'Bli med' : 'Ta en selfie for å bli med'}
           </Button>
         </form>
       </Card>

@@ -8,6 +8,8 @@ export interface Session {
   current_beer_id: string | null
   blind: boolean
   awards_revealed: number
+  /** Set while the shot roulette is showing on every phone (migration 0006). */
+  roulette_opened_at?: string | null
   updated_at: string
 }
 
@@ -79,4 +81,14 @@ export interface BeerInput {
   brewery?: string
   style?: string
   abv?: number | null
+}
+
+/** One spin of the shot roulette (migration 0006). */
+export interface RouletteSpin {
+  id: string
+  winner_id: string
+  /** Guests on the wheel, in wheel order, when it was spun. */
+  participant_ids: string[]
+  beer_id: string | null
+  spun_at: string
 }

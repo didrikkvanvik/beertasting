@@ -12,6 +12,7 @@ import { ErrorText } from '../../components/Layout'
 import { computeAwards } from '../../lib/awards'
 import { summarizeBeerGuesses } from '../../lib/guesses'
 import { computeProgress, needsReminder } from '../../lib/nudges'
+import type { RouletteState } from '../roulette/RouletteOverlay'
 import { cn } from '../../lib/cn'
 import { formatScore, joinNames } from '../../lib/format'
 import { BeerEditor } from './BeerEditor'
@@ -170,7 +171,8 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
   /** Asks first when someone still hasn't rated this beer. */
   const guarded = (step: TastingStep) => (missing.length > 0 ? setUnconfirmed(step) : run(step))
   const nextLabel = isLast ? 'Til kåringene' : 'Neste øl'
-  const error = actions.stepBeer.error ?? actions.revealBeer.error
+  const error = actions.stepBeer.error ?? actions.revealBeer.error ?? actions.openRoulette.error
+  const canRoulette = (beer.revealed || !data.session.blind) && data.participants.length >= 2
 
   return (
     <>
@@ -253,6 +255,11 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
             {data.session.blind ? 'Avslør øl og snitt' : 'Vis snitt'}
           </Button>
         )}
+        {canRoulette && (
+          <Button variant="secondary" fullWidth disabled={actions.openRoulette.isPending} onClick={() => actions.openRoulette.mutate(true)}>
+            <ShotIcon className="size-5 text-gold-400" /> Shot-rulett
+          </Button>
+        )}
         <div className="flex gap-2">
           <Button variant="secondary" size="lg" aria-label="Forrige øl" disabled={isFirst || pending} onClick={() => actions.stepBeer.mutate(-1)}>
             ←
@@ -330,6 +337,31 @@ export const AdminResults = ({ data, actions }: PanelProps) => {
     </Card>
   )
 }
+
+interface RouletteControlsProps {
+  state: RouletteState
+  actions: AdminActions
+}
+
+/** The admin's buttons under the roulette wheel. */
+export const RouletteControls = ({ state, actions }: RouletteControlsProps) => (
+  <>
+    <ErrorText error={actions.spinRoulette.error ?? actions.openRoulette.error} />
+    <Button size="lg" fullWidth disabled={state.spinning || actions.spinRoulette.isPending} onClick={() => actions.spinRoulette.mutate()}>
+      {state.spinning ? 'Spinner …' : state.hasSpin ? 'Spinn igjen' : 'Spinn hjulet'}
+    </Button>
+    <Button variant="secondary" fullWidth disabled={actions.openRoulette.isPending} onClick={() => actions.openRoulette.mutate(false)}>
+      Lukk ruletten
+    </Button>
+  </>
+)
+
+const ShotIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" className={className} aria-hidden="true">
+    <path d="M5 3h14l-2 17a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z" />
+    <path d="M6.2 10h11.6" />
+  </svg>
+)
 
 // ------------------------------------------------------------------ always
 

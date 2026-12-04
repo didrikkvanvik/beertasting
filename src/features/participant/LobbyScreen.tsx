@@ -62,8 +62,8 @@ const Stat = ({ value, label }: { value: number; label: string }) => (
   </div>
 )
 
-/** Lets a guest add or retake their selfie while waiting. */
-const MyPhoto = ({ me }: { me: Participant }) => {
+/** Lets a guest add or retake their selfie. Guests from before photos were required are asked to add one. */
+export const MyPhoto = ({ me }: { me: Participant }) => {
   const photo = usePhoto()
   const setAvatar = useSetAvatarMutation()
   const currentUrl = photo.previewUrl ?? (me.avatar_path ? avatarUrl(me.avatar_path) : null)
@@ -82,6 +82,7 @@ const MyPhoto = ({ me }: { me: Participant }) => {
         label={currentUrl ? 'Ta nytt bilde' : 'Legg til selfie'}
       />
       <ErrorText error={photo.error ?? setAvatar.error} />
+      {!currentUrl && <p className="text-center text-sm text-gold-300">Alle må ha bilde. Det brukes i ruletten og kåringene.</p>}
     </div>
   )
 }
