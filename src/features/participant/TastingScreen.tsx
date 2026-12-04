@@ -10,6 +10,7 @@ import { ErrorText } from '../../components/Layout'
 import { formatScore } from '../../lib/format'
 import type { Beer, Participant, Rating } from '../../lib/types'
 import { GuessCard } from './GuessCard'
+import { GuessVerdict } from './GuessVerdict'
 
 const COMMENT_MAX = 280
 
@@ -36,12 +37,14 @@ export const TastingScreen = ({ data, me }: TastingScreenProps) => {
     ? beerRatings.reduce((sum, rating) => sum + rating.score, 0) / beerRatings.length
     : null
 
+  const guessOptions = [...data.beers, ...data.decoys]
+
   return (
     <div className="flex flex-col gap-4">
       <Card className="pt-6">
         <BeerHero beer={beer} total={data.beers.length} hidden={data.session.blind && !beer.revealed} />
         {beer.revealed && average !== null && (
-          <div className="mt-5 flex items-center justify-center gap-3 rounded-xl bg-gold-500/10 px-4 py-3 animate-rise">
+          <div className="mt-5 flex items-center justify-center gap-3 rounded-xl bg-gold-500/10 px-4 py-3 animate-rise [animation-delay:500ms]">
             <Die value={Math.round(average)} tone="gold" className="size-9" />
             <p className="text-gold-300">
               Gjengens snitt: <strong className="font-display text-xl">{formatScore(average)}</strong>
@@ -50,11 +53,15 @@ export const TastingScreen = ({ data, me }: TastingScreenProps) => {
         )}
       </Card>
 
+      {data.session.blind && beer.revealed && (
+        <GuessVerdict key={`verdict-${beer.id}`} beer={beer} options={guessOptions} guesses={data.guesses} participantId={me.id} />
+      )}
+
       {/* Remount the form for every new beer so it starts empty. */}
       <RatingForm key={beer.id} beer={beer} participantId={me.id} existing={myRating} />
 
       {data.session.blind && data.beers.length > 1 && (
-        <GuessCard key={`guess-${beer.id}`} beer={beer} options={[...data.beers, ...data.decoys]} guesses={data.guesses} participantId={me.id} />
+        <GuessCard key={`guess-${beer.id}`} beer={beer} options={guessOptions} guesses={data.guesses} participantId={me.id} />
       )}
 
       <p className="text-center text-sm text-pine-300" aria-live="polite">
