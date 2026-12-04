@@ -109,8 +109,6 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <DiceRating value={score} onChange={setScore} disabled={submit.isPending} />
 
-        <TagPicker value={tags} onChange={setTags} disabled={submit.isPending} />
-
         <div className="flex flex-col gap-2">
           <label htmlFor="rating-comment" className="text-sm font-medium text-pine-300">
             Beskrivelse <span className="text-pine-300/60">(valgfritt)</span>
@@ -129,6 +127,8 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
             {comment.length}/{COMMENT_MAX}
           </p>
         </div>
+
+        <TagPicker value={tags} onChange={setTags} disabled={submit.isPending} variant="scroll" />
 
         <ErrorText error={submit.error} />
 
