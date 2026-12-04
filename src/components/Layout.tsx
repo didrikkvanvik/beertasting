@@ -4,16 +4,24 @@ import { Snowfall } from './Snowfall'
 interface LayoutProps {
   /** Optional content on the right of the header, e.g. the participant name. */
   aside?: ReactNode
+  /** Click handler for the title (used for the hidden admin login). */
+  onTitleClick?: () => void
 }
 
 /** Mobile-first page shell with header and snow. */
-export const Layout = ({ aside, children }: PropsWithChildren<LayoutProps>) => (
+export const Layout = ({ aside, onTitleClick, children }: PropsWithChildren<LayoutProps>) => (
   <div className="relative isolate mx-auto flex min-h-dvh w-full max-w-lg flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
     <Snowfall />
     <header className="mb-6 flex items-center justify-between gap-3">
-      <p className="font-display text-xl font-bold tracking-tight">
-        <span aria-hidden="true">🍺 </span>Juleølsmaking
-      </p>
+      {onTitleClick ? (
+        <button type="button" onClick={onTitleClick} className="font-display text-xl font-bold tracking-tight select-none">
+          <span aria-hidden="true">🍺 </span>Juleølsmaking
+        </button>
+      ) : (
+        <p className="font-display text-xl font-bold tracking-tight">
+          <span aria-hidden="true">🍺 </span>Juleølsmaking
+        </p>
+      )}
       {aside}
     </header>
     <main className="flex flex-1 flex-col gap-4">{children}</main>

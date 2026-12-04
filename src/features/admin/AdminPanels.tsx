@@ -254,7 +254,7 @@ export const AdminResults = ({ data, actions }: PanelProps) => {
 
 // ------------------------------------------------------------------ always
 
-export const DangerZone = ({ data, actions }: PanelProps) => (
+export const DangerZone = ({ data, actions, onLogout }: PanelProps & { onLogout: () => void }) => (
   <details className="rounded-3xl border border-berry-500/20 bg-pine-950/40 p-5">
     <summary className="cursor-pointer font-semibold text-berry-400">Flere valg og nullstilling</summary>
     <div className="mt-4 flex flex-col gap-2">
@@ -287,6 +287,9 @@ export const DangerZone = ({ data, actions }: PanelProps) => (
         Nullstill alt (behold øl)
       </Button>
       <p className="text-xs text-pine-300">Fint for å teste appen før gjestene kommer.</p>
+      <Button variant="secondary" fullWidth className="mt-2" onClick={onLogout}>
+        Logg ut som admin
+      </Button>
     </div>
   </details>
 )

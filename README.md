@@ -7,7 +7,8 @@ En liten, mobilvennlig web-app for ølsmaking på julebord. Gjestene skanner en 
 ## Funksjoner
 
 - **Gjester:** bli med med navn (huskes i `localStorage`, så refresh eller låst skjerm gir ikke duplikater), terningkast + kommentar, kan endre til neste øl starter.
-- **Admin** (`?admin=<nøkkel>`):
+- **Admin** (skjult innlogging: trykk tre ganger raskt på navnet ditt øverst til høyre, eller på «Juleølsmaking»-tittelen, og skriv inn admin-passordet):
+  - Innloggingen huskes på enheten. Trykk tre ganger på «Admin»-merket (eller bruk «Flere valg» nederst) for å logge ut.
   - Legg inn, rediger, sorter og slett øl direkte i appen.
   - QR-kode og lenke til gjestene.
   - Blindsmaking av/på: gjestene ser «Øl #3» til du avslører.
@@ -24,7 +25,7 @@ En liten, mobilvennlig web-app for ølsmaking på julebord. Gjestene skanner en 
 
 1. Gå til [supabase.com](https://supabase.com), logg inn med GitHub og klikk **New project**. Velg en region nær deg (f.eks. *Stockholm* eller *Frankfurt*), gi prosjektet et navn og et databasepassord. Gratisplanen holder i massevis.
 2. Når prosjektet er klart: åpne **SQL Editor → New query**.
-3. Åpne [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), og **bytt ut admin-nøkkelen** på linjen med `bytt-meg-ut-julenisse` til noe hemmelig (minst 8 tegn, helst uten mellomrom eller `&`/`#`).
+3. Åpne [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), og **bytt ut admin-passordet** på linjen med `bytt-meg-ut-julenisse` til noe hemmelig (minst 8 tegn).
 4. Lim inn hele filen i SQL-editoren og klikk **Run**. Den lager tabeller, sikkerhetsregler (RLS), funksjoner og slår på Realtime.
 5. Hent nøklene: klikk **Connect** øverst (eller **Project Settings → API**) og kopier
    - **Project URL** → `VITE_SUPABASE_URL`
@@ -34,7 +35,7 @@ En liten, mobilvennlig web-app for ølsmaking på julebord. Gjestene skanner en 
 
    Den offentlige nøkkelen er trygg å ha i nettleseren: gjestene kan bare lese data, og alle endringer går gjennom databasefunksjoner som validerer input, og admin-funksjonene krever admin-nøkkelen. Bruk **aldri** secret-nøkkelen (`sb_secret_…` / `service_role`) i appen.
 
-> Glemte du å bytte admin-nøkkel? Kjør `update public.app_secret set admin_key = 'ny-hemmelig-nøkkel';` i SQL-editoren.
+> Glemte du å bytte admin-passordet? Kjør `update public.app_secret set admin_key = 'nytt-hemmelig-passord';` i SQL-editoren. Enheter som var logget inn med det gamle passordet blir bedt om å logge inn på nytt.
 
 ### 2. Kjør lokalt (valgfritt)
 
@@ -45,7 +46,7 @@ npm run dev
 ```
 
 - Gjestevisning: <http://localhost:5173>
-- Adminvisning: <http://localhost:5173/?admin=din-nøkkel>
+- Adminvisning: trykk tre ganger på tittelen og skriv inn passordet (eller åpne <http://localhost:5173/?admin=ditt-passord>)
 
 ### 3. Vercel
 
@@ -58,7 +59,7 @@ Endrer du miljøvariabler senere må du deploye på nytt (**Deployments → … 
 
 ### 4. På julebordet
 
-1. Åpne `https://<din-app>.vercel.app/?admin=<nøkkel>` på mobilen din. Bokmerk den.
+1. Åpne appen på mobilen din, trykk tre ganger på tittelen «Juleølsmaking» og logg inn med admin-passordet. Du forblir innlogget på den mobilen.
 2. Legg inn ølene (navn, bryggeri, stil, %), sorter dem i serveringsrekkefølge og velg om det skal være blindsmaking.
 3. La gjestene skanne QR-koden. De dukker opp under «Deltakere».
 4. Trykk **Start smakingen**. For hver øl: vent til alle har ratet, **Avslør øl og snitt**, så **Neste øl**.
@@ -100,6 +101,7 @@ src/
 Det finnes ingen innlogging. Tabellene er skrivebeskyttet for den offentlige nøkkelen (RLS med kun `select`), og all skriving skjer via `SECURITY DEFINER`-funksjoner:
 
 - `join_session` og `submit_rating` er åpne, men validerer navn, terningkast 1–6, kommentarlengde, og at man bare kan rate ølen som er aktiv akkurat nå.
-- `admin_*` sjekker nøkkelen mot `app_secret`, en tabell den offentlige nøkkelen ikke kan lese.
+- `admin_*` sjekker passordet mot `app_secret`, en tabell den offentlige nøkkelen ikke kan lese. Innloggingsvinduet spør databasen (`admin_check`) om passordet stemmer, så appen kjenner aldri det riktige passordet. Et godkjent passord lagres i `localStorage` på den enheten for å holde deg innlogget.
+- Reserve: lenken `?admin=<passord>` virker fortsatt. Passordet flyttes da til `localStorage` og fjernes fra adresselinjen, så det ikke deles ved et uhell.
 
 Blindsmaking skjules i grensesnittet. En nysgjerrig gjest med utviklerverktøy kan i teori lese ølnavnene fra API-et, men det er et akseptabelt kompromiss for et julebord.

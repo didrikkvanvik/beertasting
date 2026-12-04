@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAdminActions } from '../../api/mutations'
 import { useAdminCheckQuery, type TastingData } from '../../api/queries'
+import { Button } from '../../components/Button'
 import { CenteredMessage } from '../../components/Layout'
 import { cn } from '../../lib/cn'
 import { ParticipantView } from '../participant/ParticipantView'
@@ -10,6 +11,7 @@ import { AdminLobby, AdminResults, AdminTasting, DangerZone } from './AdminPanel
 interface AdminViewProps {
   data: TastingData
   adminKey: string
+  onLogout: () => void
   participantId: string | null
   onParticipantChange: (participantId: string | null) => void
 }
@@ -17,16 +19,19 @@ interface AdminViewProps {
 type Tab = 'control' | 'taste'
 
 /** The host's view: control panel plus an optional tab to take part yourself. */
-export const AdminView = ({ data, adminKey, participantId, onParticipantChange }: AdminViewProps) => {
+export const AdminView = ({ data, adminKey, onLogout, participantId, onParticipantChange }: AdminViewProps) => {
   const check = useAdminCheckQuery(adminKey)
   const actions = useAdminActions(adminKey)
   const [tab, setTab] = useState<Tab>('control')
 
-  if (check.isPending) return <CenteredMessage title="Sjekker admin-nøkkel …" />
+  if (check.isPending) return <CenteredMessage title="Sjekker admin-passord …" />
   if (check.data !== true) {
     return (
-      <CenteredMessage title="Feil admin-nøkkel">
-        Sjekk at lenken slutter med <code className="text-gold-300">?admin=</code> og nøkkelen du la inn i databasen.
+      <CenteredMessage title="Feil admin-passord">
+        <p>Passordet som er lagret på denne enheten stemmer ikke lenger med databasen.</p>
+        <Button variant="secondary" className="mt-4" onClick={onLogout}>
+          Logg ut og prøv igjen
+        </Button>
       </CenteredMessage>
     )
   }
@@ -55,7 +60,7 @@ export const AdminView = ({ data, adminKey, participantId, onParticipantChange }
                 <ResultsView data={data} />
               </>
             )}
-            <DangerZone data={data} actions={actions} />
+            <DangerZone data={data} actions={actions} onLogout={onLogout} />
           </>
         )}
       </div>
