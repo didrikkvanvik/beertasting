@@ -1,6 +1,6 @@
 -- Drops everything created by migrations/0001_init.sql so you can run it again.
 -- ⚠️ Deletes all beers, participants and ratings.
-drop table if exists public.ratings, public.participants, public.session, public.beers, public.app_secret cascade;
+drop table if exists public.guesses, public.decoys, public.ratings, public.participants, public.session, public.beers, public.app_secret cascade;
 drop function if exists
   public.assert_admin(text),
   public.touch_session(),
@@ -8,6 +8,9 @@ drop function if exists
   public.join_session(text, text),
   public.set_avatar(uuid, text),
   public.submit_rating(uuid, uuid, integer, text),
+  public.submit_guess(uuid, uuid, uuid),
+  public.admin_upsert_decoy(text, uuid, text, text),
+  public.admin_delete_decoy(text, uuid),
   public.admin_check(text),
   public.admin_upsert_beer(text, uuid, text, text, text, numeric),
   public.admin_delete_beer(text, uuid),

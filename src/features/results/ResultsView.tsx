@@ -18,7 +18,7 @@ interface ResultsViewProps {
  * leaderboard shows once everything is out.
  */
 export const ResultsView = ({ data }: ResultsViewProps) => {
-  const awards = computeAwards(data.beers, data.participants, data.ratings)
+  const awards = computeAwards(data.beers, data.participants, data.ratings, data.guesses)
   const revealedCount = Math.min(data.session.awards_revealed, awards.length)
   const allRevealed = revealedCount >= awards.length
   // Newest award on top, so it's the first thing people see.

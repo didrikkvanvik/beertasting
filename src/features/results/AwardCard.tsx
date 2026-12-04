@@ -20,9 +20,21 @@ export const AwardCard = ({ award, isNew, ranking }: AwardCardProps) => {
   return award.people ? <PersonAward award={award} isNew={isNew} /> : <BeerAward award={award} isNew={isNew} />
 }
 
-const Score = ({ value, isNew, className }: { value: number; isNew: boolean; className?: string }) => {
+interface ScoreProps {
+  value: number
+  isNew: boolean
+  /** 0 shows a whole number (counts), otherwise one decimal. */
+  decimals?: number
+  className?: string
+}
+
+const Score = ({ value, isNew, decimals = 1, className }: ScoreProps) => {
   const shown = useCountUp(value, isNew)
-  return <span className={cn('font-display font-semibold tracking-tight text-gold-400 tabular-nums', className)}>{formatScore(shown)}</span>
+  return (
+    <span className={cn('font-display font-semibold tracking-tight text-gold-400 tabular-nums', className)}>
+      {decimals === 0 ? Math.round(shown) : formatScore(shown)}
+    </span>
+  )
 }
 
 const Eyebrow = ({ children }: { children: string }) => (
@@ -59,7 +71,7 @@ const PersonAward = ({ award, isNew }: { award: Award; isNew: boolean }) => (
       <Eyebrow>{award.title}</Eyebrow>
       <p className="mt-1 font-display text-3xl leading-tight font-semibold tracking-tight text-balance">{joinNames(award.winners)}</p>
       <p className="mt-1 flex items-baseline gap-1.5 text-sm text-pine-300">
-        <Score value={award.score} isNew={isNew} className="text-xl" />
+        <Score value={award.score} isNew={isNew} decimals={award.scoreDecimals} className="text-xl" />
         {award.id === 'average-rater' ? award.detail : award.scoreLabel}
       </p>
     </div>

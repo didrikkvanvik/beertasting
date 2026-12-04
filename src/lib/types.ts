@@ -40,6 +40,28 @@ export interface Rating {
   updated_at: string
 }
 
+/** A guest's guess at which beer is in the glass during blind tasting. */
+export interface Guess {
+  participant_id: string
+  /** The beer being tasted. */
+  beer_id: string
+  /** The beer or decoy the guest thinks it is. Correct when equal to `beer_id`. */
+  guessed_id: string
+  created_at: string
+  updated_at: string
+}
+
+/** A "lure øl": shown only as a guess option, never tasted or rated. */
+export interface Decoy {
+  id: string
+  name: string
+  brewery: string | null
+  created_at: string
+}
+
+/** Something a guest can pick when guessing: a real beer or a decoy. */
+export type GuessOption = Pick<Beer, 'id' | 'name' | 'brewery'>
+
 /** Fields the admin can edit on a beer. */
 export interface BeerInput {
   id?: string

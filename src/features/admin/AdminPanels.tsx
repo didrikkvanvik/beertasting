@@ -8,9 +8,11 @@ import { Button } from '../../components/Button'
 import { Card, Eyebrow } from '../../components/Card'
 import { ErrorText } from '../../components/Layout'
 import { computeAwards } from '../../lib/awards'
+import { summarizeBeerGuesses } from '../../lib/guesses'
 import { cn } from '../../lib/cn'
 import { formatScore } from '../../lib/format'
 import { BeerEditor } from './BeerEditor'
+import { DecoyEditor } from './DecoyEditor'
 
 interface PanelProps {
   data: TastingData
@@ -27,6 +29,7 @@ export const AdminLobby = ({ data, actions }: PanelProps) => (
     <ShareCard />
     <BeerEditor beers={data.beers} actions={actions} />
     <BlindToggle blind={data.session.blind} actions={actions} />
+    {data.session.blind && <DecoyEditor decoys={data.decoys} actions={actions} />}
     <ParticipantsCard data={data} actions={actions} />
     <Card className="sticky bottom-3 z-10 bg-pine-800/95">
       <ErrorText error={actions.start.error} />
@@ -77,7 +80,7 @@ const BlindToggle = ({ blind, actions }: { blind: boolean; actions: AdminActions
         Blindsmaking
       </h2>
       <p id="blind-description" className="text-sm text-pine-300">
-        Gjestene ser «Øl #3» til du avslører navnet.
+        Gjestene ser «Øl #3» og kan gjette hvilken øl det er til du avslører navnet.
       </p>
     </div>
     <button
@@ -150,6 +153,7 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
   const average = beerRatings.length
     ? beerRatings.reduce((sum, rating) => sum + rating.score, 0) / beerRatings.length
     : null
+  const guessSummary = summarizeBeerGuesses(beer.id, data.guesses)
   const pending = actions.stepBeer.isPending || actions.revealBeer.isPending
   const error = actions.stepBeer.error ?? actions.revealBeer.error
 
@@ -203,6 +207,14 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
             )
           })}
         </ul>
+        {data.session.blind && (
+          <p className="mt-3 text-sm text-pine-300">
+            Gjett ølen: {guessSummary.total} av {data.participants.length} har gjettet
+            {beer.revealed && guessSummary.total > 0 && (
+              <span className="text-gold-300"> · {guessSummary.correct} riktig</span>
+            )}
+          </p>
+        )}
       </Card>
 
       <Card className="sticky bottom-3 z-10 flex flex-col gap-2 bg-pine-800/95">
@@ -234,7 +246,7 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
 // ------------------------------------------------------------------ results
 
 export const AdminResults = ({ data, actions }: PanelProps) => {
-  const total = computeAwards(data.beers, data.participants, data.ratings).length
+  const total = computeAwards(data.beers, data.participants, data.ratings, data.guesses).length
   const revealed = Math.min(data.session.awards_revealed, total)
 
   return (

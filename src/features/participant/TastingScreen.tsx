@@ -9,6 +9,7 @@ import { Die } from '../../components/Die'
 import { ErrorText } from '../../components/Layout'
 import { formatScore } from '../../lib/format'
 import type { Beer, Participant, Rating } from '../../lib/types'
+import { GuessCard } from './GuessCard'
 
 const COMMENT_MAX = 280
 
@@ -51,6 +52,10 @@ export const TastingScreen = ({ data, me }: TastingScreenProps) => {
 
       {/* Remount the form for every new beer so it starts empty. */}
       <RatingForm key={beer.id} beer={beer} participantId={me.id} existing={myRating} />
+
+      {data.session.blind && data.beers.length > 1 && (
+        <GuessCard key={`guess-${beer.id}`} beer={beer} options={[...data.beers, ...data.decoys]} guesses={data.guesses} participantId={me.id} />
+      )}
 
       <p className="text-center text-sm text-pine-300" aria-live="polite">
         {beerRatings.length} av {data.participants.length} har ratet denne ølen
