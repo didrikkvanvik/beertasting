@@ -5,7 +5,7 @@ import { cn } from '../lib/cn'
 import type { Participant } from '../lib/types'
 
 const avatarVariants = cva(
-  'inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-pine-600 font-semibold text-snow ring-2 ring-pine-900',
+  'inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-linear-to-br from-pine-600 to-pine-800 font-display font-semibold text-gold-300 ring-2 ring-pine-900',
   {
     variants: {
       size: {
