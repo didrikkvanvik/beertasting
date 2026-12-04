@@ -6,7 +6,13 @@ import { queryKeys } from './queries'
 
 const callRpc = async <T = void>(fn: string, args: Record<string, unknown>): Promise<T> => {
   const { data, error } = await getSupabase().rpc(fn, args)
-  if (error) throw new Error(error.message)
+  if (error) {
+    // PostgREST's answer when a migration hasn't been run yet.
+    if (/could not find the function/i.test(error.message)) {
+      throw new Error(`Databasen mangler funksjonen ${fn}. Kjør den nyeste filen i supabase/migrations i Supabase SQL Editor.`)
+    }
+    throw new Error(error.message)
+  }
   return data as T
 }
 

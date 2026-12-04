@@ -172,7 +172,7 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
   const guarded = (step: TastingStep) => (missing.length > 0 ? setUnconfirmed(step) : run(step))
   const nextLabel = isLast ? 'Til kåringene' : 'Neste øl'
   const error = actions.stepBeer.error ?? actions.revealBeer.error ?? actions.openRoulette.error
-  const canRoulette = (beer.revealed || !data.session.blind) && data.participants.length >= 2
+  const canRoulette = data.participants.length >= 2
 
   return (
     <>
@@ -255,11 +255,15 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
             {data.session.blind ? 'Avslør øl og snitt' : 'Vis snitt'}
           </Button>
         )}
-        {canRoulette && (
-          <Button variant="secondary" fullWidth disabled={actions.openRoulette.isPending} onClick={() => actions.openRoulette.mutate(true)}>
-            <ShotIcon className="size-5 text-gold-400" /> Shot-rulett
-          </Button>
-        )}
+        <Button
+          variant="secondary"
+          fullWidth
+          disabled={!canRoulette || actions.openRoulette.isPending}
+          title={canRoulette ? undefined : 'Ruletten trenger minst to deltakere'}
+          onClick={() => actions.openRoulette.mutate(true)}
+        >
+          <ShotIcon className="size-5 text-gold-400" /> Shot-rulett
+        </Button>
         <div className="flex gap-2">
           <Button variant="secondary" size="lg" aria-label="Forrige øl" disabled={isFirst || pending} onClick={() => actions.stepBeer.mutate(-1)}>
             ←
