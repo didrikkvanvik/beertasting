@@ -1,0 +1,292 @@
+import { QRCodeSVG } from 'qrcode.react'
+import { useState } from 'react'
+import type { AdminActions } from '../../api/mutations'
+import type { TastingData } from '../../api/queries'
+import { BeerHero } from '../../components/BeerHero'
+import { Button } from '../../components/Button'
+import { Card, Eyebrow } from '../../components/Card'
+import { ErrorText } from '../../components/Layout'
+import { computeAwards } from '../../lib/awards'
+import { cn } from '../../lib/cn'
+import { formatScore } from '../../lib/format'
+import { BeerEditor } from './BeerEditor'
+
+interface PanelProps {
+  data: TastingData
+  actions: AdminActions
+}
+
+/** Public link without the admin key, so it's safe to show and share. */
+const guestUrl = () => `${window.location.origin}${window.location.pathname}`
+
+// ------------------------------------------------------------------ lobby
+
+export const AdminLobby = ({ data, actions }: PanelProps) => (
+  <>
+    <ShareCard />
+    <BeerEditor beers={data.beers} actions={actions} />
+    <BlindToggle blind={data.session.blind} actions={actions} />
+    <ParticipantsCard data={data} actions={actions} />
+    <Card className="sticky bottom-3 z-10 bg-pine-800/95">
+      <ErrorText error={actions.start.error} />
+      <Button size="lg" fullWidth disabled={data.beers.length === 0 || actions.start.isPending} onClick={() => actions.start.mutate()}>
+        {data.beers.length === 0 ? 'Legg inn øl for å starte' : 'Start smakingen 🍻'}
+      </Button>
+    </Card>
+  </>
+)
+
+const ShareCard = () => {
+  const [copied, setCopied] = useState(false)
+  const url = guestUrl()
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  return (
+    <Card className="flex flex-col items-center gap-4 text-center" aria-labelledby="share-title">
+      <div>
+        <Eyebrow>Inviter gjestene</Eyebrow>
+        <h2 id="share-title" className="mt-1 font-display text-xl font-bold">
+          Skann for å bli med
+        </h2>
+      </div>
+      <div className="rounded-3xl bg-snow p-4">
+        <QRCodeSVG value={url} size={200} bgColor="#fdf6e3" fgColor="#0d1f17" title={`QR-kode til ${url}`} />
+      </div>
+      <p className="break-all text-sm text-pine-300">{url}</p>
+      <Button variant="secondary" size="sm" onClick={() => void copy()}>
+        {copied ? 'Kopiert ✓' : 'Kopier lenke'}
+      </Button>
+    </Card>
+  )
+}
+
+const BlindToggle = ({ blind, actions }: { blind: boolean; actions: AdminActions }) => (
+  <Card className="flex items-center justify-between gap-4">
+    <div>
+      <h2 id="blind-label" className="font-semibold">
+        Blindsmaking
+      </h2>
+      <p id="blind-description" className="text-sm text-pine-300">
+        Gjestene ser «Øl #3» til du avslører navnet.
+      </p>
+    </div>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={blind}
+      aria-labelledby="blind-label"
+      aria-describedby="blind-description"
+      disabled={actions.setBlind.isPending}
+      onClick={() => actions.setBlind.mutate(!blind)}
+      className={cn(
+        'relative h-8 w-14 shrink-0 rounded-full transition',
+        blind ? 'bg-gold-500' : 'bg-white/15',
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          'absolute top-1 left-1 size-6 rounded-full bg-snow shadow transition-transform',
+          blind && 'translate-x-6',
+        )}
+      />
+    </button>
+  </Card>
+)
+
+const ParticipantsCard = ({ data, actions }: PanelProps) => (
+  <Card aria-labelledby="participants-title">
+    <h2 id="participants-title" className="font-display text-xl font-bold">
+      Deltakere <span className="text-pine-300">({data.participants.length})</span>
+    </h2>
+    {data.participants.length === 0 ? (
+      <p className="mt-2 text-sm text-pine-300">Ingen har blitt med ennå.</p>
+    ) : (
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {data.participants.map((participant) => (
+          <li key={participant.id} className="flex items-center gap-1 rounded-full bg-white/8 py-1 pr-1 pl-3 text-sm">
+            {participant.name}
+            <button
+              type="button"
+              aria-label={`Fjern ${participant.name}`}
+              className="grid size-6 place-items-center rounded-full text-pine-300 hover:bg-berry-500/20 hover:text-berry-400"
+              onClick={() => {
+                if (window.confirm(`Fjerne ${participant.name}? Terningkastene deres slettes.`)) {
+                  actions.removeParticipant.mutate(participant.id)
+                }
+              }}
+            >
+              ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+    )}
+  </Card>
+)
+
+// ------------------------------------------------------------------ tasting
+
+export const AdminTasting = ({ data, actions }: PanelProps) => {
+  const beer = data.beers.find((candidate) => candidate.id === data.session.current_beer_id)
+  if (!beer) return <Card>Fant ikke nåværende øl.</Card>
+
+  const beerRatings = data.ratings.filter((rating) => rating.beer_id === beer.id)
+  const ratedIds = new Set(beerRatings.map((rating) => rating.participant_id))
+  const isLast = beer.position >= data.beers.length
+  const isFirst = beer.position <= 1
+  const everyoneRated = data.participants.length > 0 && ratedIds.size >= data.participants.length
+  const average = beerRatings.length
+    ? beerRatings.reduce((sum, rating) => sum + rating.score, 0) / beerRatings.length
+    : null
+  const pending = actions.stepBeer.isPending || actions.revealBeer.isPending
+  const error = actions.stepBeer.error ?? actions.revealBeer.error
+
+  return (
+    <>
+      <Card className="pt-6">
+        {/* The admin always sees the real name. */}
+        <BeerHero beer={beer} total={data.beers.length} hidden={false} />
+        <p className="mt-3 text-center text-sm">
+          {data.session.blind && !beer.revealed ? (
+            <span className="rounded-full bg-berry-500/20 px-3 py-1 text-berry-400">🙈 Skjult for gjestene</span>
+          ) : (
+            <span className="rounded-full bg-gold-500/15 px-3 py-1 text-gold-300">
+              {beer.revealed && average !== null ? `Avslørt · snitt ${formatScore(average)}` : 'Synlig for gjestene'}
+            </span>
+          )}
+        </p>
+      </Card>
+
+      <Card aria-labelledby="rated-title">
+        <div className="flex items-baseline justify-between">
+          <h2 id="rated-title" className="font-display text-xl font-bold">
+            Hvem har ratet?
+          </h2>
+          <p className={cn('font-display text-2xl font-black', everyoneRated ? 'text-gold-400' : 'text-pine-300')}>
+            {ratedIds.size}/{data.participants.length}
+          </p>
+        </div>
+        <ul className="mt-3 grid grid-cols-2 gap-2">
+          {data.participants.map((participant) => {
+            const done = ratedIds.has(participant.id)
+            return (
+              <li
+                key={participant.id}
+                className={cn(
+                  'flex items-center gap-2 rounded-xl px-3 py-2 text-sm',
+                  done ? 'bg-gold-500/15 text-snow' : 'bg-white/5 text-pine-300',
+                )}
+              >
+                <span aria-hidden="true">{done ? '✅' : '⏳'}</span>
+                <span className="truncate">{participant.name}</span>
+                <span className="sr-only">{done ? 'har ratet' : 'venter'}</span>
+              </li>
+            )
+          })}
+        </ul>
+      </Card>
+
+      <Card className="sticky bottom-3 z-10 flex flex-col gap-2 bg-pine-800/95">
+        <ErrorText error={error} />
+        {!beer.revealed && (
+          <Button variant={everyoneRated ? 'primary' : 'secondary'} size="lg" fullWidth disabled={pending} onClick={() => actions.revealBeer.mutate()}>
+            {data.session.blind ? 'Avslør øl og snitt' : 'Vis snitt'}
+          </Button>
+        )}
+        <div className="flex gap-2">
+          <Button variant="secondary" size="lg" aria-label="Forrige øl" disabled={isFirst || pending} onClick={() => actions.stepBeer.mutate(-1)}>
+            ←
+          </Button>
+          <Button
+            size="lg"
+            fullWidth
+            variant={beer.revealed || !data.session.blind ? 'primary' : 'secondary'}
+            disabled={pending}
+            onClick={() => actions.stepBeer.mutate(1)}
+          >
+            {isLast ? 'Til kåringene 🏆' : 'Neste øl →'}
+          </Button>
+        </div>
+      </Card>
+    </>
+  )
+}
+
+// ------------------------------------------------------------------ results
+
+export const AdminResults = ({ data, actions }: PanelProps) => {
+  const total = computeAwards(data.beers, data.participants, data.ratings).length
+  const revealed = Math.min(data.session.awards_revealed, total)
+
+  return (
+    <Card className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between">
+        <h2 className="font-display text-xl font-bold">Styr prisutdelingen</h2>
+        <p className="font-display text-2xl font-black text-gold-400">
+          {revealed}/{total}
+        </p>
+      </div>
+      <ErrorText error={actions.setAwardsRevealed.error} />
+      <Button size="lg" fullWidth disabled={revealed >= total || actions.setAwardsRevealed.isPending} onClick={() => actions.setAwardsRevealed.mutate(revealed + 1)}>
+        {revealed >= total ? 'Alle kåringer er avslørt 🎉' : 'Avslør neste kåring 🥁'}
+      </Button>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" size="sm" disabled={revealed === 0} onClick={() => actions.setAwardsRevealed.mutate(revealed - 1)}>
+          Angre én
+        </Button>
+        <Button variant="secondary" size="sm" disabled={revealed >= total} onClick={() => actions.setAwardsRevealed.mutate(total)}>
+          Vis alle
+        </Button>
+      </div>
+    </Card>
+  )
+}
+
+// ------------------------------------------------------------------ always
+
+export const DangerZone = ({ data, actions }: PanelProps) => (
+  <details className="rounded-3xl border border-berry-500/20 bg-pine-950/40 p-5">
+    <summary className="cursor-pointer font-semibold text-berry-400">Flere valg og nullstilling</summary>
+    <div className="mt-4 flex flex-col gap-2">
+      <ErrorText error={actions.reset.error ?? actions.showResults.error} />
+      {data.session.status === 'tasting' && (
+        <Button variant="secondary" fullWidth onClick={() => actions.showResults.mutate()}>
+          Hopp rett til kåringene
+        </Button>
+      )}
+      <Button
+        variant="danger"
+        fullWidth
+        onClick={() => {
+          if (window.confirm('Tilbake til lobbyen og slette alle terningkast? Deltakere og øl beholdes.')) {
+            actions.reset.mutate(false)
+          }
+        }}
+      >
+        Nullstill terningkast
+      </Button>
+      <Button
+        variant="danger"
+        fullWidth
+        onClick={() => {
+          if (window.confirm('Slette alle terningkast OG alle deltakere? Ølene beholdes.')) {
+            actions.reset.mutate(true)
+          }
+        }}
+      >
+        Nullstill alt (behold øl)
+      </Button>
+      <p className="text-xs text-pine-300">Fint for å teste appen før gjestene kommer.</p>
+    </div>
+  </details>
+)

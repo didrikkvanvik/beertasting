@@ -1,0 +1,100 @@
+import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { getSupabase } from '../lib/supabase'
+import type { BeerInput } from '../lib/types'
+import { queryKeys } from './queries'
+
+const callRpc = async <T = void>(fn: string, args: Record<string, unknown>): Promise<T> => {
+  const { data, error } = await getSupabase().rpc(fn, args)
+  if (error) throw new Error(error.message)
+  return data as T
+}
+
+/** Creates a mutation that calls an RPC and refreshes the given tables afterwards. */
+const useRpcMutation = <TVars, TResult = void>(
+  run: (vars: TVars) => Promise<TResult>,
+  invalidate: readonly QueryKey[],
+) => {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: run,
+    onSettled: async () => {
+      await Promise.all(invalidate.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
+    },
+  })
+}
+
+// ---------------------------------------------------------------- guests
+
+export const useJoinMutation = () =>
+  useRpcMutation((name: string) => callRpc<string>('join_session', { p_name: name }), [queryKeys.participants])
+
+export interface SubmitRatingVars {
+  participantId: string
+  beerId: string
+  score: number
+  comment: string
+}
+
+export const useSubmitRatingMutation = () =>
+  useRpcMutation(
+    ({ participantId, beerId, score, comment }: SubmitRatingVars) =>
+      callRpc('submit_rating', {
+        p_participant_id: participantId,
+        p_beer_id: beerId,
+        p_score: score,
+        p_comment: comment,
+      }),
+    [queryKeys.ratings],
+  )
+
+// ---------------------------------------------------------------- admin
+
+const ALL = [queryKeys.session, queryKeys.beers, queryKeys.participants, queryKeys.ratings] as const
+
+/** Every admin action, bound to the admin key from the URL. */
+export const useAdminActions = (adminKey: string) => {
+  const key = { p_key: adminKey }
+
+  return {
+    upsertBeer: useRpcMutation(
+      (beer: BeerInput) =>
+        callRpc<string>('admin_upsert_beer', {
+          ...key,
+          p_id: beer.id ?? null,
+          p_name: beer.name,
+          p_brewery: beer.brewery ?? null,
+          p_style: beer.style ?? null,
+          p_abv: beer.abv ?? null,
+        }),
+      [queryKeys.beers],
+    ),
+    deleteBeer: useRpcMutation((id: string) => callRpc('admin_delete_beer', { ...key, p_id: id }), ALL),
+    moveBeer: useRpcMutation(
+      ({ id, direction }: { id: string; direction: -1 | 1 }) =>
+        callRpc('admin_move_beer', { ...key, p_id: id, p_direction: direction }),
+      [queryKeys.beers],
+    ),
+    setBlind: useRpcMutation((blind: boolean) => callRpc('admin_set_blind', { ...key, p_blind: blind }), [
+      queryKeys.session,
+    ]),
+    start: useRpcMutation(() => callRpc('admin_start', key), ALL),
+    revealBeer: useRpcMutation(() => callRpc('admin_reveal_beer', key), [queryKeys.beers, queryKeys.session]),
+    stepBeer: useRpcMutation((step: -1 | 1) => callRpc('admin_step_beer', { ...key, p_step: step }), ALL),
+    showResults: useRpcMutation(() => callRpc('admin_show_results', key), ALL),
+    setAwardsRevealed: useRpcMutation(
+      (count: number) => callRpc('admin_set_awards_revealed', { ...key, p_count: count }),
+      [queryKeys.session],
+    ),
+    removeParticipant: useRpcMutation(
+      (id: string) => callRpc('admin_remove_participant', { ...key, p_id: id }),
+      [queryKeys.participants, queryKeys.ratings],
+    ),
+    reset: useRpcMutation(
+      (clearParticipants: boolean) =>
+        callRpc('admin_reset', { ...key, p_clear_participants: clearParticipants }),
+      ALL,
+    ),
+  }
+}
+
+export type AdminActions = ReturnType<typeof useAdminActions>

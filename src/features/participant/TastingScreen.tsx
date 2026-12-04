@@ -1,0 +1,119 @@
+import { useState, type FormEvent } from 'react'
+import { useSubmitRatingMutation } from '../../api/mutations'
+import type { TastingData } from '../../api/queries'
+import { BeerHero } from '../../components/BeerHero'
+import { Button } from '../../components/Button'
+import { Card } from '../../components/Card'
+import { DiceRating } from '../../components/DiceRating'
+import { Die } from '../../components/Die'
+import { ErrorText } from '../../components/Layout'
+import { formatScore } from '../../lib/format'
+import type { Beer, Participant, Rating } from '../../lib/types'
+
+const COMMENT_MAX = 280
+
+interface TastingScreenProps {
+  data: TastingData
+  me: Participant
+}
+
+/** The main screen during tasting: the current beer and your dice score. */
+export const TastingScreen = ({ data, me }: TastingScreenProps) => {
+  const beer = data.beers.find((candidate) => candidate.id === data.session.current_beer_id)
+
+  if (!beer) {
+    return (
+      <Card className="text-center">
+        <p className="text-pine-300">Venter på neste øl …</p>
+      </Card>
+    )
+  }
+
+  const beerRatings = data.ratings.filter((rating) => rating.beer_id === beer.id)
+  const myRating = beerRatings.find((rating) => rating.participant_id === me.id)
+  const average = beerRatings.length
+    ? beerRatings.reduce((sum, rating) => sum + rating.score, 0) / beerRatings.length
+    : null
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Card className="pt-6">
+        <BeerHero beer={beer} total={data.beers.length} hidden={data.session.blind && !beer.revealed} />
+        {beer.revealed && average !== null && (
+          <div className="mt-5 flex items-center justify-center gap-3 rounded-2xl bg-gold-500/10 px-4 py-3 animate-rise">
+            <Die value={Math.round(average)} tone="gold" className="size-9" />
+            <p className="text-gold-300">
+              Gjengens snitt: <strong className="font-display text-xl">{formatScore(average)}</strong>
+            </p>
+          </div>
+        )}
+      </Card>
+
+      {/* Remount the form for every new beer so it starts empty. */}
+      <RatingForm key={beer.id} beer={beer} participantId={me.id} existing={myRating} />
+
+      <p className="text-center text-sm text-pine-300" aria-live="polite">
+        {beerRatings.length} av {data.participants.length} har ratet denne ølen
+      </p>
+    </div>
+  )
+}
+
+interface RatingFormProps {
+  beer: Beer
+  participantId: string
+  existing: Rating | undefined
+}
+
+const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
+  const [score, setScore] = useState<number | null>(existing?.score ?? null)
+  const [comment, setComment] = useState(existing?.comment ?? '')
+  const submit = useSubmitRatingMutation()
+
+  const isDirty = score !== (existing?.score ?? null) || comment.trim() !== (existing?.comment ?? '')
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (score === null) return
+    submit.mutate({ participantId, beerId: beer.id, score, comment: comment.trim() })
+  }
+
+  return (
+    <Card>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <DiceRating value={score} onChange={setScore} disabled={submit.isPending} />
+
+        <div className="flex flex-col gap-2">
+          <label htmlFor="rating-comment" className="text-sm font-medium text-pine-300">
+            Beskrivelse <span className="text-pine-300/60">(valgfritt)</span>
+          </label>
+          <textarea
+            id="rating-comment"
+            value={comment}
+            onChange={(event) => setComment(event.target.value)}
+            maxLength={COMMENT_MAX}
+            rows={3}
+            placeholder="Smak, lukt, første tanke … pepperkake? fjøs?"
+            aria-describedby="rating-comment-count"
+            className="resize-none rounded-2xl border border-white/10 bg-pine-950/60 px-4 py-3 text-snow placeholder:text-pine-300/50 focus:border-gold-500 focus:outline-none"
+          />
+          <p id="rating-comment-count" className="text-right text-xs text-pine-300/70">
+            {comment.length}/{COMMENT_MAX}
+          </p>
+        </div>
+
+        <ErrorText error={submit.error} />
+
+        <Button type="submit" size="lg" fullWidth disabled={score === null || submit.isPending || !isDirty}>
+          {submit.isPending ? 'Lagrer …' : existing ? (isDirty ? 'Oppdater terningkast' : 'Lagret') : 'Lagre terningkast'}
+        </Button>
+
+        {existing && !isDirty && (
+          <p className="text-center text-sm text-gold-300" role="status">
+            <span aria-hidden="true">✓ </span>Lagret! Du kan endre helt til neste øl starter.
+          </p>
+        )}
+      </form>
+    </Card>
+  )
+}
