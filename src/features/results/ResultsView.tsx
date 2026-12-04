@@ -2,8 +2,10 @@ import type { TastingData } from '../../api/queries'
 import { Avatar } from '../../components/Avatar'
 import { Card, Eyebrow } from '../../components/Card'
 import { Die } from '../../components/Die'
-import { computeAwards, computeBeerStats, type Award } from '../../lib/awards'
-import { beerMeta, formatScore, joinNames } from '../../lib/format'
+import { computeAwards, computeBeerStats } from '../../lib/awards'
+import { beerMeta, formatScore } from '../../lib/format'
+import { computeBeerSpread } from '../../lib/stats'
+import { AwardCard } from './AwardCard'
 import { cn } from '../../lib/cn'
 import { StatsSection } from './StatsSection'
 
@@ -21,6 +23,7 @@ export const ResultsView = ({ data }: ResultsViewProps) => {
   const allRevealed = revealedCount >= awards.length
   // Newest award on top, so it's the first thing people see.
   const visible = awards.slice(0, revealedCount).reverse()
+  const ranking = computeBeerSpread(data.beers, data.ratings)
 
   return (
     <div className="flex flex-col gap-4">
@@ -34,25 +37,32 @@ export const ResultsView = ({ data }: ResultsViewProps) => {
       )}
 
       {!allRevealed && (
-        <Card className="border-dashed bg-transparent text-center" aria-live="polite">
-          <ol className="flex justify-center gap-1.5" aria-hidden="true">
+        <Card className="border-dashed bg-transparent py-6 text-center" aria-live="polite">
+          <p className="text-[11px] font-medium tracking-[0.14em] text-pine-300 uppercase">
+            {revealedCount === 0 ? 'Straks i gang' : 'Neste kåring'}
+          </p>
+          <p className="mt-1 font-display text-5xl font-semibold tracking-tight tabular-nums">
+            {Math.min(revealedCount + 1, awards.length)}
+            <span className="text-pine-300/60"> / {awards.length}</span>
+          </p>
+          <ol className="mt-4 flex justify-center gap-1.5" aria-hidden="true">
             {awards.map((award, index) => (
-              <li key={award.id} className={cn('h-1.5 w-5 rounded-full', index < revealedCount ? 'bg-gold-400' : 'bg-white/10')} />
+              <li
+                key={award.id}
+                className={cn(
+                  'h-1 rounded-full transition-all',
+                  index < revealedCount ? 'w-5 bg-gold-400' : index === revealedCount ? 'w-8 bg-gold-400/40 motion-safe:animate-pulse' : 'w-5 bg-white/10',
+                )}
+              />
             ))}
           </ol>
-          <p className="mt-4 text-base font-semibold">
-            {revealedCount === 0 ? 'Prisutdelingen starter straks …' : 'Neste kåring kommer …'}
-          </p>
-          <p className="text-sm text-pine-300">
-            {revealedCount} av {awards.length} avslørt
-          </p>
         </Card>
       )}
 
-      <ol className="flex flex-col gap-4" aria-label="Avslørte kåringer">
+      <ol className="flex flex-col gap-3" aria-label="Avslørte kåringer">
         {visible.map((award, index) => (
           <li key={award.id}>
-            <AwardCard award={award} highlight={index === 0} />
+            <AwardCard award={award} isNew={index === 0} ranking={ranking} />
           </li>
         ))}
       </ol>
@@ -64,33 +74,6 @@ export const ResultsView = ({ data }: ResultsViewProps) => {
         </>
       )}
     </div>
-  )
-}
-
-const AwardCard = ({ award, highlight }: { award: Award; highlight: boolean }) => {
-  const isWinner = award.id === 'best-beer'
-  return (
-    <Card
-      className={cn(
-        'animate-rise px-6 py-7 text-center',
-        isWinner && 'border-gold-500/50 bg-[linear-gradient(180deg,rgb(231_176_74/0.10),transparent_60%)]',
-        highlight && !isWinner && 'border-white/12',
-      )}
-    >
-      {award.people && (
-        <div className="mb-4 flex justify-center -space-x-3">
-          {award.people.map((person) => (
-            <Avatar key={person.id} participant={person} size="lg" />
-          ))}
-        </div>
-      )}
-      <h2 className="text-xs font-medium tracking-[0.12em] text-gold-400 uppercase">{award.title}</h2>
-      <p className={cn('mt-2 font-display leading-tight font-semibold tracking-tight text-balance', isWinner ? 'text-4xl' : 'text-3xl')}>
-        {joinNames(award.winners)}
-      </p>
-      <p className="mt-2 text-sm text-pine-300">{award.description}</p>
-      <p className="mt-4 text-sm font-medium text-snow tabular-nums">{award.detail}</p>
-    </Card>
   )
 }
 

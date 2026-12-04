@@ -45,6 +45,12 @@ export interface Award {
   /** For awards won by people: the winners, so the UI can show their photos. */
   people?: Participant[]
   detail: string
+  /** The headline number shown big on the card. */
+  score: number
+  /** Short label under the big number, e.g. "snitt". */
+  scoreLabel: string
+  /** For awards won by beers: the winning beers (for brewery and podium). */
+  beers?: Beer[]
 }
 
 const mean = (values: readonly number[]): number | null =>
@@ -144,7 +150,10 @@ export const computeAwards = (
       title: 'Midt på treet',
       description: 'Ølen som havnet nærmest kveldens totalsnitt',
       winners: beerNames(averageBeer.items),
-      detail: `Snitt ${formatScore(averageBeer.items[0]?.average ?? 0)} · totalsnitt ${formatScore(overallAverage)}`,
+      detail: `Totalsnitt ${formatScore(overallAverage)}`,
+      score: averageBeer.items[0]?.average ?? 0,
+      scoreLabel: 'snitt',
+      beers: averageBeer.items.map((stat) => stat.beer),
     })
   }
 
@@ -157,7 +166,9 @@ export const computeAwards = (
       description: 'Terningkastene lå nærmest resten av bordet',
       winners: raterNames(averageRater.items),
       people: raterPeople(averageRater.items),
-      detail: `I snitt ${formatScore(averageRater.value)} øyne unna de andre`,
+      detail: 'øyne fra gjengen',
+      score: averageRater.value,
+      scoreLabel: 'avvik',
     })
   }
 
@@ -171,6 +182,8 @@ export const computeAwards = (
       winners: raterNames(kindRater.items),
       people: raterPeople(kindRater.items),
       detail: `Snitt ${formatScore(kindRater.value)}`,
+      score: kindRater.value,
+      scoreLabel: 'snitt',
     })
   }
 
@@ -184,6 +197,8 @@ export const computeAwards = (
       winners: raterNames(harshRater.items),
       people: raterPeople(harshRater.items),
       detail: `Snitt ${formatScore(harshRater.value)}`,
+      score: harshRater.value,
+      scoreLabel: 'snitt',
     })
   }
 
@@ -196,6 +211,9 @@ export const computeAwards = (
       description: 'Elsket av noen, hatet av andre',
       winners: beerNames(divisiveBeer.items),
       detail: `Standardavvik ${formatScore(divisiveBeer.value)}`,
+      score: divisiveBeer.value,
+      scoreLabel: 'std.avvik',
+      beers: divisiveBeer.items.map((stat) => stat.beer),
     })
   }
 
@@ -208,6 +226,9 @@ export const computeAwards = (
       description: 'Lavest snitt. Bedre lykke neste jul',
       winners: beerNames(worstBeer.items),
       detail: `Snitt ${formatScore(worstBeer.value)}`,
+      score: worstBeer.value,
+      scoreLabel: 'snitt',
+      beers: worstBeer.items.map((stat) => stat.beer),
     })
   }
 
@@ -220,6 +241,9 @@ export const computeAwards = (
       description: 'Høyest snitt av alle',
       winners: beerNames(bestBeer.items),
       detail: `Snitt ${formatScore(bestBeer.value)}`,
+      score: bestBeer.value,
+      scoreLabel: 'snitt',
+      beers: bestBeer.items.map((stat) => stat.beer),
     })
   }
 
