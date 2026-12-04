@@ -12,11 +12,12 @@ En liten, mobilvennlig web-app for ølsmaking på julebord. Gjestene skanner en 
   - Legg inn, rediger, sorter og slett øl direkte i appen.
   - QR-kode og lenke til gjestene.
   - Blindsmaking av/på: gjestene ser «Øl #3» til du avslører.
+  - **Gjett ølen** (i blindsmaking): gjestene tipper hvilken øl som er i glasset blant alle kveldens øl, sortert alfabetisk. Legg gjerne inn noen **lure øl** som bare finnes i gjettelisten. Poeng regnes ut automatisk, ingen godkjenning trengs.
   - Se hvem som har ratet nåværende øl, avslør øl og gruppesnitt, neste/forrige øl.
   - Styr prisutdelingen én kåring om gangen, eller vis alle.
   - Fanen «Smak selv» lar deg rate på samme mobil.
   - Nullstill terningkast eller alt (fint for testing før gjestene kommer).
-- **Kåringer** (i avsløringsrekkefølge): Midt på treet (øl nærmest totalsnittet), Mest enig med gjengen, Snilleste dommer, Strengeste dommer, Mest splittende øl (standardavvik), Kveldens kullsekk og til slutt 🏆 Kveldens juleøl. Etterpå vises totallisten med alle kommentarer, og **kveldens statistikk**: morsomme fakta (flest seksere/enere, mest skrivelysten), snitt per øl med spredning, terningfordeling, «Hvem ga hva?»-tabell, dommer mot gjengen og alkoholprosent mot score (når % er lagt inn).
+- **Kåringer** (i avsløringsrekkefølge): Midt på treet (øl nærmest totalsnittet), Mest enig med gjengen, Snilleste dommer, Strengeste dommer, Beste nese (flest riktige gjetninger, uavgjort avgjøres av hvem som traff tidligst), Mest splittende øl (standardavvik), Kveldens kullsekk og til slutt 🏆 Kveldens juleøl. Etterpå vises totallisten med alle kommentarer, og **kveldens statistikk**: morsomme fakta (flest seksere/enere, mest skrivelysten, treffprosent i Gjett ølen, letteste og best forkledde øl), snitt per øl med spredning, terningfordeling, «Hvem ga hva?»-tabell, dommer mot gjengen og alkoholprosent mot score (når % er lagt inn).
 - Sanntid via Supabase Realtime, med polling hvert 5. sekund som sikkerhetsnett for dårlig wifi.
 
 ## Oppsett (ca. 15 minutter)
@@ -28,7 +29,8 @@ En liten, mobilvennlig web-app for ølsmaking på julebord. Gjestene skanner en 
 3. Åpne [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), og **bytt ut admin-passordet** på linjen med `bytt-meg-ut-julenisse` til noe hemmelig (minst 8 tegn).
 4. Lim inn hele filen i SQL-editoren og klikk **Run**. Den lager tabeller, sikkerhetsregler (RLS), funksjoner og slår på Realtime.
 5. Lag en ny query, lim inn [`supabase/migrations/0002_avatars.sql`](supabase/migrations/0002_avatars.sql) og klikk **Run**. Den lager en offentlig Storage-bøtte `avatars` for selfies, og lar gjester bare laste opp små JPEG-filer (ikke liste, endre eller slette).
-6. Hent nøklene: klikk **Connect** øverst (eller **Project Settings → API**) og kopier
+6. Lag en ny query, lim inn [`supabase/migrations/0003_guesses.sql`](supabase/migrations/0003_guesses.sql) og klikk **Run**. Den legger til «Gjett ølen» og lure øl. (Uten den virker alt annet, men gjetting feiler.)
+7. Hent nøklene: klikk **Connect** øverst (eller **Project Settings → API**) og kopier
    - **Project URL** → `VITE_SUPABASE_URL`
    - **Publishable key** (`sb_publishable_…`) → `VITE_SUPABASE_PUBLISHABLE_KEY`
 
@@ -61,7 +63,7 @@ Endrer du miljøvariabler senere må du deploye på nytt (**Deployments → … 
 ### 4. På julebordet
 
 1. Åpne appen på mobilen din, trykk tre ganger på tittelen «Juleølsmaking» og logg inn med admin-passordet. Du forblir innlogget på den mobilen.
-2. Legg inn ølene (navn, bryggeri, stil, %), sorter dem i serveringsrekkefølge og velg om det skal være blindsmaking.
+2. Legg inn ølene (navn, bryggeri, stil, %), sorter dem i serveringsrekkefølge og velg om det skal være blindsmaking. Med blindsmaking kan du legge inn lure øl til gjettelisten.
 3. La gjestene skanne QR-koden. De dukker opp under «Deltakere».
 4. Trykk **Start smakingen**. For hver øl: vent til alle har ratet, **Avslør øl og snitt**, så **Neste øl**.
 5. Etter siste øl: **Til kåringene**, og trykk **Avslør neste kåring** for hver pris. 🥁
@@ -71,7 +73,7 @@ Tips: Test hele flyten kvelden før med et par faner, og trykk **Nullstill alt (
 ## Start på nytt
 
 - Fra appen: **Flere valg og nullstilling** nederst i adminvisningen.
-- Hele databasen: kjør [`supabase/reset.sql`](supabase/reset.sql) og deretter `0001_init.sql` og `0002_avatars.sql` på nytt.
+- Hele databasen: kjør [`supabase/reset.sql`](supabase/reset.sql) og deretter `0001_init.sql`, `0002_avatars.sql` og `0003_guesses.sql` på nytt.
 - Selfies: tøm bøtta under **Storage → avatars** i Supabase.
 
 ## Utvikling
@@ -89,6 +91,7 @@ npm run lint       # oxlint
 supabase/
   migrations/0001_init.sql   tabeller, RLS, realtime og RPC-funksjoner
   migrations/0002_avatars.sql  Storage-bøtte og policy for selfies
+  migrations/0003_guesses.sql  Gjett ølen: gjetninger og lure øl
   reset.sql                  sletter alt
 src/
   api/                       TanStack Query: spørringer, realtime-sync og mutasjoner (RPC)

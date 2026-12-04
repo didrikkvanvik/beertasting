@@ -1,5 +1,6 @@
 import { formatScore } from './format'
-import type { Beer, Participant, Rating } from './types'
+import { computeGuesserStats, pickBestNose } from './guesses'
+import type { Beer, Guess, Participant, Rating } from './types'
 
 const EPSILON = 1e-9
 
@@ -31,6 +32,7 @@ export type AwardId =
   | 'average-rater'
   | 'kind-rater'
   | 'harsh-rater'
+  | 'best-nose'
   | 'divisive-beer'
   | 'worst-beer'
   | 'best-beer'
@@ -49,6 +51,8 @@ export interface Award {
   score: number
   /** Short label under the big number, e.g. "snitt". */
   scoreLabel: string
+  /** Decimals for the headline number. Defaults to 1; counts use 0. */
+  scoreDecimals?: number
   /** For awards won by beers: the winning beers (for brewery and podium). */
   beers?: Beer[]
 }
@@ -129,6 +133,7 @@ export const computeAwards = (
   beers: readonly Beer[],
   participants: readonly Participant[],
   ratings: readonly Rating[],
+  guesses: readonly Guess[] = [],
 ): Award[] => {
   const beerStats = computeBeerStats(beers, ratings)
   const raterStats = computeRaterStats(participants, ratings)
@@ -199,6 +204,23 @@ export const computeAwards = (
       detail: `Snitt ${formatScore(harshRater.value)}`,
       score: harshRater.value,
       scoreLabel: 'snitt',
+    })
+  }
+
+  const bestNose = pickBestNose(computeGuesserStats(beers, participants, guesses))
+  const bestNoseScore = bestNose?.[0]?.correct
+  if (bestNose && bestNoseScore !== undefined) {
+    awards.push({
+      id: 'best-nose',
+      emoji: '👃',
+      title: 'Beste nese',
+      description: 'Flest riktige gjetninger i blindsmakingen',
+      winners: bestNose.map((stat) => stat.participant.name),
+      people: bestNose.map((stat) => stat.participant),
+      detail: `${bestNoseScore} av ${beers.length} riktig`,
+      score: bestNoseScore,
+      scoreLabel: `av ${beers.length} riktig`,
+      scoreDecimals: 0,
     })
   }
 

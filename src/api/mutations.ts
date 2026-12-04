@@ -69,9 +69,26 @@ export const useSubmitRatingMutation = () =>
     [queryKeys.ratings],
   )
 
+export interface SubmitGuessVars {
+  participantId: string
+  beerId: string
+  guessedId: string
+}
+
+export const useSubmitGuessMutation = () =>
+  useRpcMutation(
+    ({ participantId, beerId, guessedId }: SubmitGuessVars) =>
+      callRpc('submit_guess', {
+        p_participant_id: participantId,
+        p_beer_id: beerId,
+        p_guessed_id: guessedId,
+      }),
+    [queryKeys.guesses],
+  )
+
 // ---------------------------------------------------------------- admin
 
-const ALL = [queryKeys.session, queryKeys.beers, queryKeys.participants, queryKeys.ratings] as const
+const ALL = [queryKeys.session, queryKeys.beers, queryKeys.participants, queryKeys.ratings, queryKeys.guesses] as const
 
 /** Every admin action, bound to the admin key from the URL. */
 export const useAdminActions = (adminKey: string) => {
@@ -100,16 +117,30 @@ export const useAdminActions = (adminKey: string) => {
       queryKeys.session,
     ]),
     start: useRpcMutation(() => callRpc('admin_start', key), ALL),
-    revealBeer: useRpcMutation(() => callRpc('admin_reveal_beer', key), [queryKeys.beers, queryKeys.session]),
+    revealBeer: useRpcMutation(() => callRpc('admin_reveal_beer', key), [queryKeys.beers, queryKeys.session, queryKeys.guesses]),
     stepBeer: useRpcMutation((step: -1 | 1) => callRpc('admin_step_beer', { ...key, p_step: step }), ALL),
     showResults: useRpcMutation(() => callRpc('admin_show_results', key), ALL),
     setAwardsRevealed: useRpcMutation(
       (count: number) => callRpc('admin_set_awards_revealed', { ...key, p_count: count }),
       [queryKeys.session],
     ),
+    upsertDecoy: useRpcMutation(
+      (decoy: { id?: string; name: string; brewery?: string }) =>
+        callRpc<string>('admin_upsert_decoy', {
+          ...key,
+          p_id: decoy.id ?? null,
+          p_name: decoy.name,
+          p_brewery: decoy.brewery ?? null,
+        }),
+      [queryKeys.decoys],
+    ),
+    deleteDecoy: useRpcMutation((id: string) => callRpc('admin_delete_decoy', { ...key, p_id: id }), [
+      queryKeys.decoys,
+      queryKeys.guesses,
+    ]),
     removeParticipant: useRpcMutation(
       (id: string) => callRpc('admin_remove_participant', { ...key, p_id: id }),
-      [queryKeys.participants, queryKeys.ratings],
+      [queryKeys.participants, queryKeys.ratings, queryKeys.guesses],
     ),
     reset: useRpcMutation(
       (clearParticipants: boolean) =>

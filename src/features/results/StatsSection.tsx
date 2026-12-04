@@ -5,6 +5,7 @@ import { Card, Eyebrow } from '../../components/Card'
 import { Die } from '../../components/Die'
 import { cn } from '../../lib/cn'
 import { formatAbv, formatScore } from '../../lib/format'
+import { computeGuessFacts } from '../../lib/guesses'
 import {
   computeAbvPoints,
   computeBeerSpread,
@@ -36,7 +37,7 @@ export const StatsSection = ({ data }: { data: TastingData }) => {
   const distribution = computeDistribution(data.ratings)
   const judges = computeJudgeDeltas(data.participants, data.beers, data.ratings)
   const abvPoints = computeAbvPoints(data.beers, data.ratings)
-  const facts = computeFunFacts(data.participants, data.ratings)
+  const facts = [...computeFunFacts(data.participants, data.ratings), ...computeGuessFacts(data.beers, data.guesses)]
   const beersInOrder = [...data.beers].sort((a, b) => a.position - b.position)
 
   return (
