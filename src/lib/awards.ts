@@ -42,6 +42,8 @@ export interface Award {
   title: string
   description: string
   winners: string[]
+  /** For awards won by people: the winners, so the UI can show their photos. */
+  people?: Participant[]
   detail: string
 }
 
@@ -127,6 +129,7 @@ export const computeAwards = (
   const overallAverage = mean(ratings.map((rating) => rating.score))
   const beerNames = (stats: BeerStats[]) => stats.map((stat) => beerLabel(stat.beer))
   const raterNames = (stats: RaterStats[]) => stats.map((stat) => stat.participant.name)
+  const raterPeople = (stats: RaterStats[]) => stats.map((stat) => stat.participant)
 
   const awards: Award[] = []
 
@@ -153,6 +156,7 @@ export const computeAwards = (
       title: 'Mest enig med gjengen',
       description: 'Terningkastene lå nærmest resten av bordet',
       winners: raterNames(averageRater.items),
+      people: raterPeople(averageRater.items),
       detail: `I snitt ${formatScore(averageRater.value)} øyne unna de andre`,
     })
   }
@@ -165,6 +169,7 @@ export const computeAwards = (
       title: 'Snilleste dommer',
       description: 'Delte ut de høyeste terningkastene',
       winners: raterNames(kindRater.items),
+      people: raterPeople(kindRater.items),
       detail: `Snitt ${formatScore(kindRater.value)}`,
     })
   }
@@ -177,6 +182,7 @@ export const computeAwards = (
       title: 'Strengeste dommer',
       description: 'Ingen gratis øyne her i gården',
       winners: raterNames(harshRater.items),
+      people: raterPeople(harshRater.items),
       detail: `Snitt ${formatScore(harshRater.value)}`,
     })
   }

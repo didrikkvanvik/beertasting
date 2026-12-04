@@ -13,7 +13,7 @@ const beer = (id: string, position: number, name: string): Beer => ({
   created_at: '',
 })
 
-const person = (id: string, name: string): Participant => ({ id, name, created_at: '' })
+const person = (id: string, name: string): Participant => ({ id, name, avatar_path: null, created_at: '' })
 
 const rating = (participant_id: string, beer_id: string, score: number): Rating => ({
   participant_id,

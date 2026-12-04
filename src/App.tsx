@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useRealtimeSync, useTastingData } from './api/queries'
+import { Avatar } from './components/Avatar'
 import { CenteredMessage, Layout } from './components/Layout'
 import { AdminLoginDialog } from './features/admin/AdminLoginDialog'
 import { AdminView } from './features/admin/AdminView'
@@ -40,9 +41,10 @@ export const App = () => {
           <button
             type="button"
             onClick={handleSecretTap}
-            className="max-w-[40vw] truncate rounded-full bg-white/8 px-3 py-1 text-sm select-none"
+            className="flex max-w-[45vw] items-center gap-2 rounded-full bg-white/8 py-1 pr-3 pl-1 text-sm select-none"
           >
-            {me.name}
+            <Avatar participant={me} size="xs" />
+            <span className="truncate">{me.name}</span>
           </button>
         ) : null
       }

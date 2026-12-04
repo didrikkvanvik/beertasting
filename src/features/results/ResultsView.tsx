@@ -1,4 +1,5 @@
 import type { TastingData } from '../../api/queries'
+import { Avatar } from '../../components/Avatar'
 import { Card, Eyebrow } from '../../components/Card'
 import { Die } from '../../components/Die'
 import { computeAwards, computeBeerStats, type Award } from '../../lib/awards'
@@ -68,9 +69,20 @@ const AwardCard = ({ award, highlight }: { award: Award; highlight: boolean }) =
         highlight && !isWinner && 'border-gold-500/30',
       )}
     >
-      <p className={cn('text-5xl', isWinner && 'text-7xl')} aria-hidden="true">
-        {award.emoji}
-      </p>
+      {award.people ? (
+        <div className="flex items-end justify-center">
+          {award.people.map((person) => (
+            <Avatar key={person.id} participant={person} size="xl" className="-mx-2 ring-4" />
+          ))}
+          <span className="-ml-6 text-4xl" aria-hidden="true">
+            {award.emoji}
+          </span>
+        </div>
+      ) : (
+        <p className={cn('text-5xl', isWinner && 'text-7xl')} aria-hidden="true">
+          {award.emoji}
+        </p>
+      )}
       <h2 className="mt-2 text-sm font-semibold tracking-[0.2em] text-gold-400 uppercase">{award.title}</h2>
       <p className={cn('mt-2 font-display font-black text-balance', isWinner ? 'text-4xl' : 'text-3xl')}>
         {joinNames(award.winners)}
@@ -85,8 +97,8 @@ const Leaderboard = ({ data }: { data: TastingData }) => {
   const stats = computeBeerStats(data.beers, data.ratings).sort(
     (a, b) => (b.average ?? -1) - (a.average ?? -1),
   )
-  const nameOf = (participantId: string) =>
-    data.participants.find((participant) => participant.id === participantId)?.name ?? 'Ukjent'
+  const personOf = (participantId: string) =>
+    data.participants.find((participant) => participant.id === participantId) ?? { name: 'Ukjent', avatar_path: null }
 
   return (
     <Card aria-labelledby="leaderboard-title" className="animate-rise">
@@ -123,10 +135,11 @@ const Leaderboard = ({ data }: { data: TastingData }) => {
                     <ul className="flex flex-col gap-2">
                       {comments.map((rating) => (
                         <li key={rating.participant_id} className="flex gap-2 text-sm">
+                          <Avatar participant={personOf(rating.participant_id)} size="xs" />
                           <Die value={rating.score} className="size-6" />
                           <p>
                             <span className="sr-only">Terningkast {rating.score}. </span>
-                            <span className="font-semibold">{nameOf(rating.participant_id)}:</span>{' '}
+                            <span className="font-semibold">{personOf(rating.participant_id).name}:</span>{' '}
                             <span className="text-pine-300">{rating.comment}</span>
                           </p>
                         </li>

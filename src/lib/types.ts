@@ -25,6 +25,8 @@ export interface Beer {
 export interface Participant {
   id: string
   name: string
+  /** File name in the public `avatars` bucket, or `null` without a photo. */
+  avatar_path: string | null
   created_at: string
 }
 

@@ -1,5 +1,11 @@
+import { useSetAvatarMutation } from '../../api/mutations'
 import type { TastingData } from '../../api/queries'
+import { Avatar } from '../../components/Avatar'
 import { Card, Eyebrow } from '../../components/Card'
+import { ErrorText } from '../../components/Layout'
+import { PhotoPicker } from '../../components/PhotoPicker'
+import { avatarUrl } from '../../lib/avatar'
+import { usePhoto } from '../../lib/usePhoto'
 import type { Participant } from '../../lib/types'
 
 interface LobbyScreenProps {
@@ -11,7 +17,8 @@ interface LobbyScreenProps {
 export const LobbyScreen = ({ data, me }: LobbyScreenProps) => (
   <div className="flex flex-col gap-4 animate-rise">
     <Card className="text-center">
-      <Eyebrow>Hei, {me.name}!</Eyebrow>
+      <MyPhoto me={me} />
+      <Eyebrow className="mt-4">Hei, {me.name}!</Eyebrow>
       <h1 className="mt-3 font-display text-3xl font-black">Snart smaker vi</h1>
       <p className="mt-2 text-pine-300">Verten starter kvelden straks. Hold telefonen klar og glasset tomt.</p>
       <div className="mt-6 grid grid-cols-2 gap-3">
@@ -35,10 +42,11 @@ export const LobbyScreen = ({ data, me }: LobbyScreenProps) => (
             key={participant.id}
             className={
               participant.id === me.id
-                ? 'rounded-full bg-gold-500 px-3 py-1 text-sm font-semibold text-pine-950'
-                : 'rounded-full bg-white/8 px-3 py-1 text-sm'
+                ? 'flex items-center gap-2 rounded-full bg-gold-500 py-1 pr-3 pl-1 text-sm font-semibold text-pine-950'
+                : 'flex items-center gap-2 rounded-full bg-white/8 py-1 pr-3 pl-1 text-sm'
             }
           >
+            <Avatar participant={participant} size="sm" />
             {participant.name}
           </li>
         ))}
@@ -53,3 +61,27 @@ const Stat = ({ value, label }: { value: number; label: string }) => (
     <p className="text-sm text-pine-300">{label}</p>
   </div>
 )
+
+/** Lets a guest add or retake their selfie while waiting. */
+const MyPhoto = ({ me }: { me: Participant }) => {
+  const photo = usePhoto()
+  const setAvatar = useSetAvatarMutation()
+  const currentUrl = photo.previewUrl ?? (me.avatar_path ? avatarUrl(me.avatar_path) : null)
+
+  const handlePick = async (file: File) => {
+    const compressed = await photo.pick(file)
+    if (compressed) setAvatar.mutate({ participantId: me.id, photo: compressed })
+  }
+
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <PhotoPicker
+        previewUrl={currentUrl}
+        onPick={(file) => void handlePick(file)}
+        busy={photo.isProcessing || setAvatar.isPending}
+        label={currentUrl ? 'Ta nytt bilde' : 'Legg til selfie'}
+      />
+      <ErrorText error={photo.error ?? setAvatar.error} />
+    </div>
+  )
+}
