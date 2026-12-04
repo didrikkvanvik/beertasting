@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useSubmitRatingMutation } from '../../api/mutations'
 import type { TastingData } from '../../api/queries'
 import { BeerHero } from '../../components/BeerHero'
@@ -8,6 +8,7 @@ import { DiceRating } from '../../components/DiceRating'
 import { Die } from '../../components/Die'
 import { ErrorText } from '../../components/Layout'
 import { formatScore } from '../../lib/format'
+import { useCountUpWhen } from '../../lib/useCountUp'
 import type { Beer, Participant, Rating } from '../../lib/types'
 import { GuessCard } from './GuessCard'
 import { GuessVerdict } from './GuessVerdict'
@@ -47,7 +48,7 @@ export const TastingScreen = ({ data, me }: TastingScreenProps) => {
           <div className="mt-5 flex items-center justify-center gap-3 rounded-xl bg-gold-500/10 px-4 py-3 animate-rise [animation-delay:500ms]">
             <Die value={Math.round(average)} tone="gold" className="size-9" />
             <p className="text-gold-300">
-              Gjengens snitt: <strong className="font-display text-xl">{formatScore(average)}</strong>
+              Gjengens snitt: <strong className="font-display text-xl tabular-nums"><RevealedAverage value={average} /></strong>
             </p>
           </div>
         )}
@@ -135,4 +136,14 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
       </form>
     </Card>
   )
+}
+
+/** The group average counts up once the beer is revealed (after the name flips in). */
+const RevealedAverage = ({ value }: { value: number }) => {
+  const [started, setStarted] = useState(false)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setStarted(true), 500)
+    return () => window.clearTimeout(timer)
+  }, [])
+  return <>{formatScore(useCountUpWhen(value, started, 1000))}</>
 }
