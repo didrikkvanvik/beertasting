@@ -3,6 +3,7 @@ import type { AdminActions } from '../../api/mutations'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { ErrorText } from '../../components/Layout'
+import { cn } from '../../lib/cn'
 import { beerMeta } from '../../lib/format'
 import type { Beer } from '../../lib/types'
 
@@ -36,6 +37,7 @@ export const BeerEditor = ({ beers, actions }: BeerEditorProps) => {
                 <span className="min-w-0 flex-1 basis-40">
                   <span className="block font-semibold break-words">{beer.name}</span>
                   {beerMeta(beer) && <span className="block text-xs text-pine-300">{beerMeta(beer)}</span>}
+                  {beer.description && <span className="mt-0.5 line-clamp-2 block text-xs text-snow/70">{beer.description}</span>}
                 </span>
                 <span className="ml-auto flex">
                 <Button
@@ -80,7 +82,8 @@ export const BeerEditor = ({ beers, actions }: BeerEditorProps) => {
 
       <ErrorText error={error} />
 
-      <div className="mt-4 border-t border-white/5 pt-4">
+      <div className="mt-5 border-t border-white/5 pt-4">
+        <h3 className="mb-3 text-sm font-semibold">Legg til øl</h3>
         <BeerForm actions={actions} />
       </div>
     </Card>
@@ -101,6 +104,7 @@ const BeerForm = ({ actions, beer, onDone }: BeerFormProps) => {
   const [brewery, setBrewery] = useState(beer?.brewery ?? '')
   const [style, setStyle] = useState(beer?.style ?? '')
   const [abv, setAbv] = useState(beer?.abv?.toString().replace('.', ',') ?? '')
+  const [description, setDescription] = useState(beer?.description ?? '')
   const idPrefix = beer?.id ?? 'new'
 
   const parsedAbv = abv.trim() === '' ? null : Number(abv.replace(',', '.'))
@@ -110,7 +114,7 @@ const BeerForm = ({ actions, beer, onDone }: BeerFormProps) => {
     event.preventDefault()
     if (!name.trim() || abvInvalid) return
     actions.upsertBeer.mutate(
-      { id: beer?.id, name: name.trim(), brewery, style, abv: parsedAbv },
+      { id: beer?.id, name: name.trim(), brewery, style, abv: parsedAbv, description },
       {
         onSuccess: () => {
           if (!beer) {
@@ -118,6 +122,7 @@ const BeerForm = ({ actions, beer, onDone }: BeerFormProps) => {
             setBrewery('')
             setStyle('')
             setAbv('')
+            setDescription('')
           }
           onDone?.()
         },
@@ -175,6 +180,18 @@ const BeerForm = ({ actions, beer, onDone }: BeerFormProps) => {
           className={inputClass}
         />
       </div>
+      <label className="sr-only" htmlFor={`${idPrefix}-description`}>
+        Beskrivelse
+      </label>
+      <textarea
+        id={`${idPrefix}-description`}
+        value={description}
+        onChange={(event) => setDescription(event.target.value)}
+        placeholder="Beskrivelse (valgfritt). Vises når ølen avsløres."
+        maxLength={300}
+        rows={2}
+        className={cn(inputClass, 'h-auto resize-none py-2.5')}
+      />
       <ErrorText error={actions.upsertBeer.error} />
       <div className="flex gap-2">
         <Button type="submit" variant={beer ? 'primary' : 'secondary'} fullWidth disabled={!name.trim() || abvInvalid || actions.upsertBeer.isPending}>

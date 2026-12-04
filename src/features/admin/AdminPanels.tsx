@@ -15,8 +15,6 @@ import { computeProgress, needsReminder } from '../../lib/nudges'
 import type { RouletteState } from '../roulette/RouletteOverlay'
 import { cn } from '../../lib/cn'
 import { formatScore, joinNames } from '../../lib/format'
-import { BeerEditor } from './BeerEditor'
-import { DecoyEditor } from './DecoyEditor'
 
 interface PanelProps {
   data: TastingData
@@ -28,12 +26,10 @@ const guestUrl = () => `${window.location.origin}${window.location.pathname}`
 
 // ------------------------------------------------------------------ lobby
 
-export const AdminLobby = ({ data, actions }: PanelProps) => (
+export const AdminLobby = ({ data, actions, onOpenBeers }: PanelProps & { onOpenBeers: () => void }) => (
   <>
     <ShareCard />
-    <BeerEditor beers={data.beers} actions={actions} />
-    <BlindToggle blind={data.session.blind} actions={actions} />
-    {data.session.blind && <DecoyEditor decoys={data.decoys} actions={actions} />}
+    <BeersSummary data={data} onOpenBeers={onOpenBeers} />
     <ParticipantsCard data={data} actions={actions} />
     <Card className="sticky bottom-3 z-10 bg-pine-800/95">
       <ErrorText error={actions.start.error} />
@@ -42,6 +38,23 @@ export const AdminLobby = ({ data, actions }: PanelProps) => (
       </Button>
     </Card>
   </>
+)
+
+/** The beer list lives on its own tab; the lobby only shows where things stand. */
+const BeersSummary = ({ data, onOpenBeers }: { data: TastingData; onOpenBeers: () => void }) => (
+  <Card className="flex items-center gap-4">
+    <div className="min-w-0 flex-1">
+      <h2 className="text-base font-semibold">Kveldens øl</h2>
+      <p className="mt-0.5 text-sm text-pine-300">
+        {data.beers.length === 0 ? 'Ingen øl lagt inn ennå' : `${data.beers.length} øl`}
+        {data.session.blind ? ' · blindsmaking' : ' · åpen smaking'}
+        {data.session.blind && data.decoys.length > 0 ? ` · ${data.decoys.length} lure øl` : ''}
+      </p>
+    </div>
+    <Button variant={data.beers.length === 0 ? 'primary' : 'secondary'} size="sm" onClick={onOpenBeers}>
+      {data.beers.length === 0 ? 'Legg inn øl' : 'Endre'}
+    </Button>
+  </Card>
 )
 
 const ShareCard = () => {
@@ -77,7 +90,7 @@ const ShareCard = () => {
   )
 }
 
-const BlindToggle = ({ blind, actions }: { blind: boolean; actions: AdminActions }) => (
+export const BlindToggle = ({ blind, actions }: { blind: boolean; actions: AdminActions }) => (
   <Card className="flex items-center justify-between gap-4">
     <div>
       <h2 id="blind-label" className="font-semibold">

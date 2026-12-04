@@ -113,6 +113,8 @@ export const useAdminActions = (adminKey: string) => {
           p_brewery: beer.brewery ?? null,
           p_style: beer.style ?? null,
           p_abv: beer.abv ?? null,
+          // Only sent when filled in, so saving still works before migration 0007 is run.
+          ...(beer.description?.trim() ? { p_description: beer.description.trim() } : {}),
         }),
       [queryKeys.beers],
     ),

@@ -48,6 +48,11 @@ export const BeerHero = ({ beer, total, hidden }: BeerHeroProps) => {
             {beer.name}
           </h1>
           {meta && <p className="relative mt-2 animate-rise text-sm text-pine-300 [animation-delay:350ms]">{meta}</p>}
+          {beer.description && (
+            <p className="relative mx-auto mt-3 max-w-xs animate-rise text-sm text-snow/80 text-balance [animation-delay:500ms]">
+              {beer.description}
+            </p>
+          )}
         </div>
       )}
     </div>

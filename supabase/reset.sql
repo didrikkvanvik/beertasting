@@ -18,6 +18,7 @@ drop function if exists
   public.close_roulette_on_step(),
   public.admin_check(text),
   public.admin_upsert_beer(text, uuid, text, text, text, numeric),
+  public.admin_upsert_beer(text, uuid, text, text, text, numeric, text),
   public.admin_delete_beer(text, uuid),
   public.admin_move_beer(text, uuid, integer),
   public.admin_set_blind(text, boolean),

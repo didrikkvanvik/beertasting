@@ -8,6 +8,7 @@ import { ParticipantView } from '../participant/ParticipantView'
 import { ResultsView } from '../results/ResultsView'
 import { RouletteOverlay } from '../roulette/RouletteOverlay'
 import { AdminLobby, AdminResults, AdminTasting, DangerZone, RouletteControls } from './AdminPanels'
+import { BeerPage } from './BeerPage'
 
 interface AdminViewProps {
   data: TastingData
@@ -17,7 +18,7 @@ interface AdminViewProps {
   onParticipantChange: (participantId: string | null) => void
 }
 
-type Tab = 'control' | 'taste'
+type Tab = 'control' | 'beers' | 'taste'
 
 /** The host's view: control panel plus an optional tab to take part yourself. */
 export const AdminView = ({ data, adminKey, onLogout, participantId, onParticipantChange }: AdminViewProps) => {
@@ -44,9 +45,12 @@ export const AdminView = ({ data, adminKey, onLogout, participantId, onParticipa
         meId={participantId}
         controls={(state) => <RouletteControls state={state} actions={actions} />}
       />
-      <div role="tablist" aria-label="Adminvisning" className="grid grid-cols-2 gap-1 rounded-xl bg-pine-950/60 p-1">
+      <div role="tablist" aria-label="Adminvisning" className="grid grid-cols-3 gap-1 rounded-xl bg-pine-950/60 p-1">
         <TabButton id="control" active={tab === 'control'} onSelect={setTab}>
           Styring
+        </TabButton>
+        <TabButton id="beers" active={tab === 'beers'} onSelect={setTab}>
+          Øl
         </TabButton>
         <TabButton id="taste" active={tab === 'taste'} onSelect={setTab}>
           Smak selv
@@ -54,11 +58,13 @@ export const AdminView = ({ data, adminKey, onLogout, participantId, onParticipa
       </div>
 
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="flex flex-col gap-4">
-        {tab === 'taste' ? (
+        {tab === 'beers' ? (
+          <BeerPage data={data} actions={actions} />
+        ) : tab === 'taste' ? (
           <ParticipantView data={data} participantId={participantId} onParticipantChange={onParticipantChange} showRoulette={false} />
         ) : (
           <>
-            {data.session.status === 'lobby' && <AdminLobby data={data} actions={actions} />}
+            {data.session.status === 'lobby' && <AdminLobby data={data} actions={actions} onOpenBeers={() => setTab('beers')} />}
             {data.session.status === 'tasting' && <AdminTasting data={data} actions={actions} />}
             {data.session.status === 'results' && (
               <>

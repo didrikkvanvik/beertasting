@@ -20,6 +20,8 @@ export interface Beer {
   brewery: string | null
   style: string | null
   abv: number | null
+  /** Short description shown after the reveal (migration 0007). */
+  description?: string | null
   revealed: boolean
   created_at: string
 }
@@ -81,6 +83,7 @@ export interface BeerInput {
   brewery?: string
   style?: string
   abv?: number | null
+  description?: string
 }
 
 /** One spin of the shot roulette (migration 0006). */
