@@ -70,7 +70,7 @@ Endrer du miljøvariabler senere må du deploye på nytt (**Deployments → … 
 4. Trykk **Start smakingen**. For hver øl: følg med på «Hvem har ratet?» (terning = terningkast, streker = beskrivelse/stikkord). Trykk **Send påminnelse** for å gi de som mangler et animert varsel på mobilen. Så **Avslør øl og snitt** og **Neste øl**. Mangler noen fortsatt terningkast, får du spørsmål om å vente først.
 5. Etter siste øl: **Til kåringene**, og trykk **Avslør neste kåring** for hver pris. 🥁
 
-Tips: Test hele flyten kvelden før med et par faner, og trykk **Nullstill alt (behold øl)** etterpå. Ha en papirliste i bakhånd i tilfelle wifi svikter.
+Tips: Test hele flyten kvelden før med et par faner, og trykk **Start på nytt for alle** (beholder deltakerne) eller **Nullstill alt (behold øl)** under «Flere valg og nullstilling» etterpå. Ha en papirliste i bakhånd i tilfelle wifi svikter.
 
 ## Start på nytt
 
