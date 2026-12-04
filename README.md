@@ -16,7 +16,7 @@ En liten, mobilvennlig web-app for ølsmaking på julebord. Gjestene skanner en 
   - Styr prisutdelingen én kåring om gangen, eller vis alle.
   - Fanen «Smak selv» lar deg rate på samme mobil.
   - Nullstill terningkast eller alt (fint for testing før gjestene kommer).
-- **Kåringer** (i avsløringsrekkefølge): Midt på treet (øl nærmest totalsnittet), Mest enig med gjengen, Snilleste dommer, Strengeste dommer, Mest splittende øl (standardavvik), Kveldens kullsekk og til slutt 🏆 Kveldens juleøl. Etterpå vises totallisten med alle kommentarer.
+- **Kåringer** (i avsløringsrekkefølge): Midt på treet (øl nærmest totalsnittet), Mest enig med gjengen, Snilleste dommer, Strengeste dommer, Mest splittende øl (standardavvik), Kveldens kullsekk og til slutt 🏆 Kveldens juleøl. Etterpå vises totallisten med alle kommentarer, og **kveldens statistikk**: morsomme fakta (flest seksere/enere, mest skrivelysten), snitt per øl med spredning, terningfordeling, «Hvem ga hva?»-tabell, dommer mot gjengen og alkoholprosent mot score (når % er lagt inn).
 - Sanntid via Supabase Realtime, med polling hvert 5. sekund som sikkerhetsnett for dårlig wifi.
 
 ## Oppsett (ca. 15 minutter)
@@ -97,6 +97,7 @@ src/
   features/admin/            AdminView, paneler for lobby/smaking/kåring, øl-editor
   features/results/          Prisutdeling og totalliste
   lib/awards.ts              ren kåringslogikk (+ tester)
+  lib/stats.ts               statistikk til grafene (+ tester)
 ```
 
 ### Sikkerhetsmodell
