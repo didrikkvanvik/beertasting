@@ -46,9 +46,6 @@ export const JoinScreen = ({ onJoined, participants = [] }: JoinScreenProps) => 
             label={photo.previewUrl ? 'Ta nytt bilde' : 'Ta en selfie'}
           />
           <ErrorText error={photo.error} />
-          {!photo.previewUrl && (
-            <p className="-mt-2 text-center text-sm text-pine-300">Bildet trengs til ruletten og kåringene.</p>
-          )}
           <div className="flex flex-col gap-2">
             <Eyebrow>Bli med</Eyebrow>
             <label htmlFor="participant-name" className="text-base font-semibold">
