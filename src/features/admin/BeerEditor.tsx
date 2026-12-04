@@ -3,9 +3,12 @@ import type { AdminActions } from '../../api/mutations'
 import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { ErrorText } from '../../components/Layout'
+import { beerPhotoUrl } from '../../lib/beerPhoto'
 import { cn } from '../../lib/cn'
 import { beerMeta } from '../../lib/format'
+import { BEER_PHOTO } from '../../lib/photos'
 import type { Beer } from '../../lib/types'
+import { usePhoto } from '../../lib/usePhoto'
 
 interface BeerEditorProps {
   beers: Beer[]
@@ -34,6 +37,9 @@ export const BeerEditor = ({ beers, actions }: BeerEditorProps) => {
             ) : (
               <li key={beer.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-pine-950/50 p-2 pl-3">
                 <span className="w-5 text-center font-display font-semibold text-gold-400">{beer.position}</span>
+                {beer.photo_path && (
+                  <img src={beerPhotoUrl(beer.photo_path)} alt="" className="size-11 shrink-0 rounded-lg bg-pine-900 object-cover" />
+                )}
                 <span className="min-w-0 flex-1 basis-40">
                   <span className="block font-semibold break-words">{beer.name}</span>
                   {beerMeta(beer) && <span className="block text-xs text-pine-300">{beerMeta(beer)}</span>}
@@ -105,16 +111,21 @@ const BeerForm = ({ actions, beer, onDone }: BeerFormProps) => {
   const [style, setStyle] = useState(beer?.style ?? '')
   const [abv, setAbv] = useState(beer?.abv?.toString().replace('.', ',') ?? '')
   const [description, setDescription] = useState(beer?.description ?? '')
+  const photo = usePhoto(BEER_PHOTO)
+  const [photoRemoved, setPhotoRemoved] = useState(false)
   const idPrefix = beer?.id ?? 'new'
+  const shownPhoto = photo.previewUrl ?? (!photoRemoved && beer?.photo_path ? beerPhotoUrl(beer.photo_path) : null)
 
   const parsedAbv = abv.trim() === '' ? null : Number(abv.replace(',', '.'))
   const abvInvalid = parsedAbv !== null && (Number.isNaN(parsedAbv) || parsedAbv < 0 || parsedAbv > 99)
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!name.trim() || abvInvalid) return
+    if (!name.trim() || abvInvalid || photo.isProcessing) return
+    // A new photo replaces the old one; "Fjern" removes it; otherwise the photo is left alone.
+    const photoChange = photo.photo ?? (photoRemoved ? null : undefined)
     actions.upsertBeer.mutate(
-      { id: beer?.id, name: name.trim(), brewery, style, abv: parsedAbv, description },
+      { id: beer?.id, name: name.trim(), brewery, style, abv: parsedAbv, description, photo: photoChange },
       {
         onSuccess: () => {
           if (!beer) {
@@ -123,6 +134,8 @@ const BeerForm = ({ actions, beer, onDone }: BeerFormProps) => {
             setStyle('')
             setAbv('')
             setDescription('')
+            photo.clear()
+            setPhotoRemoved(false)
           }
           onDone?.()
         },
@@ -192,9 +205,59 @@ const BeerForm = ({ actions, beer, onDone }: BeerFormProps) => {
         rows={2}
         className={cn(inputClass, 'h-auto resize-none py-2.5')}
       />
+      <div className="flex items-center gap-3">
+        {shownPhoto ? (
+          <img src={shownPhoto} alt="Bilde av ølen" className="size-16 shrink-0 rounded-xl bg-pine-900 object-cover" />
+        ) : (
+          <span aria-hidden="true" className="flex size-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-white/15 text-2xl text-pine-300/60">
+            🍺
+          </span>
+        )}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <label
+            htmlFor={`${idPrefix}-photo`}
+            className="inline-flex h-10 cursor-pointer items-center rounded-xl border border-white/10 px-3 text-sm font-medium text-snow hover:bg-white/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold-400"
+          >
+            {photo.isProcessing ? 'Behandler …' : shownPhoto ? 'Bytt bilde' : 'Legg til bilde'}
+            <input
+              id={`${idPrefix}-photo`}
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                if (file) {
+                  setPhotoRemoved(false)
+                  void photo.pick(file)
+                }
+              }}
+            />
+          </label>
+          {shownPhoto && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                photo.clear()
+                setPhotoRemoved(true)
+              }}
+            >
+              Fjern
+            </Button>
+          )}
+          <span className="w-full text-xs text-pine-300">Valgfritt. Vises når ølen avsløres.</span>
+        </div>
+      </div>
+      <ErrorText error={photo.error} />
       <ErrorText error={actions.upsertBeer.error} />
       <div className="flex gap-2">
-        <Button type="submit" variant={beer ? 'primary' : 'secondary'} fullWidth disabled={!name.trim() || abvInvalid || actions.upsertBeer.isPending}>
+        <Button
+          type="submit"
+          variant={beer ? 'primary' : 'secondary'}
+          fullWidth
+          disabled={!name.trim() || abvInvalid || photo.isProcessing || actions.upsertBeer.isPending}
+        >
           {beer ? 'Lagre' : '+ Legg til øl'}
         </Button>
         {beer && (

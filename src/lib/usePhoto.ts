@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { compressPhoto } from './avatar'
+import { AVATAR_PHOTO, compressPhoto, type CompressOptions } from './photos'
 
 interface PickedPhoto {
   blob: Blob
@@ -8,9 +8,9 @@ interface PickedPhoto {
 
 /**
  * Local state for a picked photo: compresses it and exposes a preview URL that is
- * revoked again when replaced or unmounted.
+ * revoked again when replaced or unmounted. Defaults to selfie size.
  */
-export const usePhoto = () => {
+export const usePhoto = (options: CompressOptions = AVATAR_PHOTO) => {
   const [picked, setPicked] = useState<PickedPhoto | null>(null)
   const [error, setError] = useState<Error | null>(null)
   const [isProcessing, setIsProcessing] = useState(false)
@@ -27,7 +27,7 @@ export const usePhoto = () => {
     setIsProcessing(true)
     setError(null)
     try {
-      const blob = await compressPhoto(file)
+      const blob = await compressPhoto(file, options)
       if (latestUrl.current) URL.revokeObjectURL(latestUrl.current)
       const previewUrl = URL.createObjectURL(blob)
       latestUrl.current = previewUrl
@@ -41,7 +41,15 @@ export const usePhoto = () => {
     }
   }
 
+  /** Forgets the picked photo, e.g. after it has been saved. */
+  const clear = () => {
+    if (latestUrl.current) URL.revokeObjectURL(latestUrl.current)
+    latestUrl.current = null
+    setPicked(null)
+  }
+
   return {
+    clear,
     photo: picked?.blob ?? null,
     previewUrl: picked?.previewUrl ?? null,
     error,

@@ -22,6 +22,8 @@ export interface Beer {
   abv: number | null
   /** Short description shown after the reveal (migration 0007). */
   description?: string | null
+  /** File name in the public `beer-photos` bucket, shown after the reveal (migration 0007). */
+  photo_path?: string | null
   revealed: boolean
   created_at: string
 }
@@ -84,6 +86,8 @@ export interface BeerInput {
   style?: string
   abv?: number | null
   description?: string
+  /** A new compressed photo, `null` to remove the current one, or left out to keep it. */
+  photo?: Blob | null
 }
 
 /** One spin of the shot roulette (migration 0006). */

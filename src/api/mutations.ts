@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { uploadAvatar } from '../lib/avatar'
+import { uploadBeerPhoto } from '../lib/beerPhoto'
 import { getSupabase } from '../lib/supabase'
 import type { BeerInput } from '../lib/types'
 import { queryKeys } from './queries'
@@ -104,20 +105,24 @@ export const useAdminActions = (adminKey: string) => {
   const key = { p_key: adminKey }
 
   return {
-    upsertBeer: useRpcMutation(
-      (beer: BeerInput) =>
-        callRpc<string>('admin_upsert_beer', {
-          ...key,
-          p_id: beer.id ?? null,
-          p_name: beer.name,
-          p_brewery: beer.brewery ?? null,
-          p_style: beer.style ?? null,
-          p_abv: beer.abv ?? null,
-          // Only sent when filled in, so saving still works before migration 0007 is run.
-          ...(beer.description?.trim() ? { p_description: beer.description.trim() } : {}),
-        }),
-      [queryKeys.beers],
-    ),
+    upsertBeer: useRpcMutation(async (beer: BeerInput) => {
+      // Upload first: if it fails, nothing is saved and the admin can just try again.
+      const photoPath = beer.photo ? await uploadBeerPhoto(beer.photo) : null
+      const id = await callRpc<string>('admin_upsert_beer', {
+        ...key,
+        p_id: beer.id ?? null,
+        p_name: beer.name,
+        p_brewery: beer.brewery ?? null,
+        p_style: beer.style ?? null,
+        p_abv: beer.abv ?? null,
+        // Only sent when filled in, so saving still works before migration 0007 is run.
+        ...(beer.description?.trim() ? { p_description: beer.description.trim() } : {}),
+      })
+      if (beer.photo !== undefined) {
+        await callRpc('admin_set_beer_photo', { ...key, p_id: id, p_path: photoPath })
+      }
+      return id
+    }, [queryKeys.beers]),
     deleteBeer: useRpcMutation((id: string) => callRpc('admin_delete_beer', { ...key, p_id: id }), ALL),
     moveBeer: useRpcMutation(
       ({ id, direction }: { id: string; direction: -1 | 1 }) =>
