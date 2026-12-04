@@ -8,6 +8,8 @@ import { computeBeerSpread } from '../../lib/stats'
 import { AwardCard } from './AwardCard'
 import { cn } from '../../lib/cn'
 import { StatsSection } from './StatsSection'
+import { useCountUpWhen } from '../../lib/useCountUp'
+import { useInView } from '../../lib/useInView'
 
 interface ResultsViewProps {
   data: TastingData
@@ -81,6 +83,7 @@ const Leaderboard = ({ data }: { data: TastingData }) => {
   const stats = computeBeerStats(data.beers, data.ratings).sort(
     (a, b) => (b.average ?? -1) - (a.average ?? -1),
   )
+  const { ref, inView } = useInView<HTMLOListElement>(0.15)
   const personOf = (participantId: string) =>
     data.participants.find((participant) => participant.id === participantId) ?? { name: 'Ukjent', avatar_path: null }
 
@@ -89,22 +92,29 @@ const Leaderboard = ({ data }: { data: TastingData }) => {
       <h2 id="leaderboard-title" className="text-base font-semibold">
         Totalliste
       </h2>
-      <ol className="mt-4 flex flex-col gap-2">
+      {/* Rows slide in from last place up to the winner. */}
+      <ol ref={ref} className="on-view mt-4 flex flex-col gap-2" data-inview={inView || undefined}>
         {stats.map((stat, index) => {
           const comments = data.ratings.filter((rating) => rating.beer_id === stat.beer.id && rating.comment)
           const meta = beerMeta(stat.beer)
           return (
-            <li key={stat.beer.id} className="rounded-xl bg-pine-950/50">
+            <li
+              key={stat.beer.id}
+              className={cn('animate-rise rounded-xl bg-pine-950/50', index === 0 && 'ring-1 ring-gold-500/40')}
+              style={{ animationDelay: `${(stats.length - 1 - index) * 160}ms` }}
+            >
               <details className="group">
                 <summary className="flex cursor-pointer list-none items-center gap-3 p-3 [&::-webkit-details-marker]:hidden">
-                  <span className="w-6 text-center font-display text-lg font-semibold text-pine-300">{index + 1}</span>
+                  <span className={cn('w-6 text-center font-display text-lg font-semibold', index === 0 ? 'text-gold-400' : 'text-pine-300')}>
+                    {index + 1}
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{stat.beer.name}</span>
                     {meta && <span className="block truncate text-xs text-pine-300">{meta}</span>}
                   </span>
                   <span className="text-right">
-                    <span className="block font-display text-xl font-semibold text-gold-400">
-                      {stat.average === null ? '–' : formatScore(stat.average)}
+                    <span className="block font-display text-xl font-semibold text-gold-400 tabular-nums">
+                      {stat.average === null ? '–' : <CountUpScore value={stat.average} start={inView} />}
                     </span>
                     <span className="block text-xs text-pine-300">{stat.count} stemmer</span>
                   </span>
@@ -139,3 +149,7 @@ const Leaderboard = ({ data }: { data: TastingData }) => {
     </Card>
   )
 }
+
+const CountUpScore = ({ value, start }: { value: number; start: boolean }) => (
+  <>{formatScore(useCountUpWhen(value, start, 1400))}</>
+)

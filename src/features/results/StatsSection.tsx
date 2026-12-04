@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react'
+import { createContext, useContext, type PropsWithChildren } from 'react'
 import type { TastingData } from '../../api/queries'
 import { Avatar } from '../../components/Avatar'
 import { Card, Eyebrow } from '../../components/Card'
@@ -18,6 +18,8 @@ import {
   type JudgeDelta,
 } from '../../lib/stats'
 import type { Beer } from '../../lib/types'
+import { useCountUpWhen } from '../../lib/useCountUp'
+import { useInView } from '../../lib/useInView'
 
 /** Position on the 1–6 dice scale as a percentage (1 → 0 %, 6 → 100 %). */
 const scalePercent = (score: number): number => ((score - 1) / 5) * 100
@@ -73,34 +75,54 @@ export const StatsSection = ({ data }: { data: TastingData }) => {
   )
 }
 
-const ChartCard = ({ title, description, children }: PropsWithChildren<{ title: string; description: string }>) => (
-  <Card>
-    <h3 className="text-base font-semibold">{title}</h3>
-    <p className="mt-1 text-sm text-pine-300">{description}</p>
-    <div className="mt-5">{children}</div>
-  </Card>
-)
+/** True once the surrounding chart has scrolled into view. */
+const InViewContext = createContext(true)
+
+/** Staggered animation delay; data-driven, so it has to be an inline style. */
+const delay = (ms: number) => ({ animationDelay: `${ms}ms` })
+
+/** A number that counts up once its chart is on screen. */
+const CountUpScore = ({ value }: { value: number }) => {
+  const inView = useContext(InViewContext)
+  return <>{formatScore(useCountUpWhen(value, inView))}</>
+}
+
+const ChartCard = ({ title, description, children }: PropsWithChildren<{ title: string; description: string }>) => {
+  const { ref, inView } = useInView<HTMLDivElement>()
+  return (
+    <Card>
+      <h3 className="text-base font-semibold">{title}</h3>
+      <p className="mt-1 text-sm text-pine-300">{description}</p>
+      <div ref={ref} className="on-view mt-5" data-inview={inView || undefined}>
+        <InViewContext.Provider value={inView}>{children}</InViewContext.Provider>
+      </div>
+    </Card>
+  )
+}
 
 // ----------------------------------------------------------------- fun facts
 
-const FunFacts = ({ facts }: { facts: ReturnType<typeof computeFunFacts> }) => (
-  <ul className="grid grid-cols-2 gap-3">
-    {facts.map((fact) => (
-      <li key={fact.id} className="rounded-2xl border border-white/6 bg-pine-800 p-4">
+const FunFacts = ({ facts }: { facts: ReturnType<typeof computeFunFacts> }) => {
+  const { ref, inView } = useInView<HTMLUListElement>(0.1)
+  return (
+  <ul ref={ref} className="on-view grid grid-cols-2 gap-3" data-inview={inView || undefined}>
+    {facts.map((fact, index) => (
+      <li key={fact.id} className="animate-rise rounded-2xl border border-white/6 bg-pine-800 p-4" style={delay(index * 90)}>
         <p className="text-xs font-semibold tracking-wider text-gold-400 uppercase">{fact.label}</p>
         <p className="mt-1 font-display text-xl leading-tight font-semibold break-words">{fact.value}</p>
         <p className="mt-1 text-xs text-pine-300">{fact.detail}</p>
       </li>
     ))}
   </ul>
-)
+  )
+}
 
 // ------------------------------------------------------- average per beer
 
 const BeerAverageChart = ({ stats }: { stats: BeerSpread[] }) => (
   <div>
     <ol className="flex flex-col gap-4">
-      {stats.map((stat) => {
+      {stats.map((stat, index) => {
         const average = stat.average ?? 0
         const min = stat.min ?? average
         const max = stat.max ?? average
@@ -108,19 +130,21 @@ const BeerAverageChart = ({ stats }: { stats: BeerSpread[] }) => (
           <li key={stat.beer.id} title={`${stat.beer.name}: snitt ${formatScore(average)} (${min}–${max})`}>
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className="truncate font-medium">{stat.beer.name}</span>
-              <span className="shrink-0 font-display text-lg font-semibold text-snow">{formatScore(average)}</span>
+              <span className="shrink-0 font-display text-lg font-semibold text-snow tabular-nums">
+                <CountUpScore value={average} />
+              </span>
             </div>
             <span className="sr-only">{`Snitt ${formatScore(average)}, lavest ${min}, høyest ${max}.`}</span>
             <div aria-hidden="true" className="relative mt-1.5 h-4">
               <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/10" />
               {/* Data-driven positions have to be inline styles. */}
               <div
-                className="absolute top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gold-500/35"
-                style={{ left: `${scalePercent(min)}%`, width: `${scalePercent(max) - scalePercent(min)}%` }}
+                className="absolute top-1/2 h-1.5 origin-left -translate-y-1/2 animate-grow-x rounded-full bg-gold-500/35"
+                style={{ left: `${scalePercent(min)}%`, width: `${scalePercent(max) - scalePercent(min)}%`, ...delay(index * 150) }}
               />
               <div
-                className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold-400 ring-2 ring-pine-800"
-                style={{ left: `${scalePercent(average)}%` }}
+                className="absolute top-1/2 size-4 -translate-x-1/2 -translate-y-1/2 animate-pop-in rounded-full bg-gold-400 ring-2 ring-pine-800"
+                style={{ left: `${scalePercent(average)}%`, ...delay(450 + index * 150) }}
               />
             </div>
           </li>
@@ -150,13 +174,13 @@ const DistributionChart = ({ counts }: { counts: number[] }) => {
       {counts.map((count, index) => (
         <li key={index} className="flex flex-col items-center gap-1.5" title={`${index + 1}: ${count} stk`}>
           <span className="sr-only">{`Terning ${index + 1}: ${count} ganger`}</span>
-          <span aria-hidden="true" className="text-sm font-semibold">
+          <span aria-hidden="true" className="animate-rise text-sm font-semibold" style={delay(300 + index * 90)}>
             {count}
           </span>
           <div aria-hidden="true" className="flex h-32 w-full items-end">
             <div
-              className={cn('w-full rounded-t-md bg-gold-500', count === 0 && 'bg-white/10')}
-              style={{ height: `${Math.max((count / max) * 100, 2)}%` }}
+              className={cn('w-full origin-bottom animate-grow-y rounded-t-md bg-gold-500', count === 0 && 'bg-white/10')}
+              style={{ height: `${Math.max((count / max) * 100, 2)}%`, ...delay(index * 90) }}
             />
           </div>
           <Die value={index + 1} className="size-8" />
@@ -205,7 +229,7 @@ const ScoreHeatmap = ({ data, beers }: { data: TastingData; beers: Beer[] }) => 
             </tr>
           </thead>
           <tbody>
-            {raters.map((participant) => (
+            {raters.map((participant, row) => (
               <tr key={participant.id}>
                 <th scope="row" className="pr-1 text-left font-medium">
                   <span className="flex items-center gap-2">
@@ -213,15 +237,16 @@ const ScoreHeatmap = ({ data, beers }: { data: TastingData; beers: Beer[] }) => 
                     <span className="max-w-20 truncate">{participant.name}</span>
                   </span>
                 </th>
-                {beers.map((beer) => {
+                {beers.map((beer, column) => {
                   const score = scoreOf(participant.id, beer.id)
                   return (
                     <td
                       key={beer.id}
                       className={cn(
-                        'h-9 rounded-lg font-display text-base font-semibold',
+                        'h-9 animate-pop-in rounded-lg font-display text-base font-semibold',
                         score ? CELL_TONE[score] : 'text-pine-300/50',
                       )}
+                      style={delay(Math.min((row + column) * 70, 1200))}
                     >
                       {score ?? <span aria-label="Ikke ratet">–</span>}
                     </td>
@@ -270,7 +295,7 @@ const JudgeChart = ({ judges }: { judges: JudgeDelta[] }) => {
         <span>Snillere →</span>
       </div>
       <ol className="flex flex-col gap-2">
-        {judges.map((judge) => {
+        {judges.map((judge, index) => {
           const width = (Math.abs(judge.delta) / maxAbs) * 50
           const kind = judge.delta >= 0
           return (
@@ -283,10 +308,10 @@ const JudgeChart = ({ judges }: { judges: JudgeDelta[] }) => {
                 <span className="absolute inset-y-0 left-1/2 w-px bg-white/25" />
                 <span
                   className={cn(
-                    'absolute top-1/2 h-3 -translate-y-1/2',
-                    kind ? 'left-1/2 rounded-r-full bg-gold-500' : 'right-1/2 rounded-l-full bg-berry-500',
+                    'absolute top-1/2 h-3 -translate-y-1/2 animate-grow-x',
+                    kind ? 'left-1/2 origin-left rounded-r-full bg-gold-500' : 'right-1/2 origin-right rounded-l-full bg-berry-500',
                   )}
-                  style={{ width: `${width}%` }}
+                  style={{ width: `${width}%`, ...delay(index * 120) }}
                 />
               </span>
               <span className="text-right font-semibold tabular-nums">
@@ -345,8 +370,8 @@ const AbvScatter = ({ points }: { points: AbvPoint[] }) => {
             {tick} %
           </text>
         ))}
-        {points.map((point) => (
-          <g key={point.beer.id}>
+        {points.map((point, index) => (
+          <g key={point.beer.id} className="origin-center animate-pop-in transform-fill" style={delay(index * 120)}>
             <title>{`${point.beer.name}: ${formatAbv(point.abv)}, snitt ${formatScore(point.average)}`}</title>
             <circle cx={x(point.abv)} cy={y(point.average)} r={11} className="fill-gold-400 stroke-pine-800" strokeWidth={2} />
             <text
