@@ -259,11 +259,13 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
           variant="secondary"
           fullWidth
           disabled={!canRoulette || actions.openRoulette.isPending}
-          title={canRoulette ? undefined : 'Ruletten trenger minst to deltakere'}
           onClick={() => actions.openRoulette.mutate(true)}
         >
           <ShotIcon className="size-5 text-gold-400" /> Shot-rulett
         </Button>
+        {!canRoulette && (
+          <p className="-mt-1 text-center text-xs text-pine-300">Ruletten trenger minst to deltakere.</p>
+        )}
         <div className="flex gap-2">
           <Button variant="secondary" size="lg" aria-label="Forrige øl" disabled={isFirst || pending} onClick={() => actions.stepBeer.mutate(-1)}>
             ←
