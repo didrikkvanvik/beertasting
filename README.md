@@ -1,0 +1,107 @@
+# 🍺 Juleølsmaking
+
+En liten, mobilvennlig web-app for ølsmaking på julebord. Gjestene skanner en QR-kode, skriver inn navnet sitt og gir hver øl et terningkast (1–6) med en valgfri kommentar. Verten styrer kvelden fra sin egen mobil: neste øl, hvem som har ratet, avsløring av øl og til slutt en prisutdeling der kåringene avsløres én etter én.
+
+**Stack:** React 19 · Vite · TypeScript (strict) · Tailwind CSS 4 · TanStack Query · Supabase (Postgres + Realtime) · Vercel
+
+## Funksjoner
+
+- **Gjester:** bli med med navn (huskes i `localStorage`, så refresh eller låst skjerm gir ikke duplikater), terningkast + kommentar, kan endre til neste øl starter.
+- **Admin** (skjult innlogging: trykk tre ganger raskt på navnet ditt øverst til høyre, eller på «Juleølsmaking»-tittelen, og skriv inn admin-passordet):
+  - Innloggingen huskes på enheten. Trykk tre ganger på «Admin»-merket (eller bruk «Flere valg» nederst) for å logge ut.
+  - Legg inn, rediger, sorter og slett øl direkte i appen.
+  - QR-kode og lenke til gjestene.
+  - Blindsmaking av/på: gjestene ser «Øl #3» til du avslører.
+  - Se hvem som har ratet nåværende øl, avslør øl og gruppesnitt, neste/forrige øl.
+  - Styr prisutdelingen én kåring om gangen, eller vis alle.
+  - Fanen «Smak selv» lar deg rate på samme mobil.
+  - Nullstill terningkast eller alt (fint for testing før gjestene kommer).
+- **Kåringer** (i avsløringsrekkefølge): Midt på treet (øl nærmest totalsnittet), Mest enig med gjengen, Snilleste dommer, Strengeste dommer, Mest splittende øl (standardavvik), Kveldens kullsekk og til slutt 🏆 Kveldens juleøl. Etterpå vises totallisten med alle kommentarer.
+- Sanntid via Supabase Realtime, med polling hvert 5. sekund som sikkerhetsnett for dårlig wifi.
+
+## Oppsett (ca. 15 minutter)
+
+### 1. Supabase
+
+1. Gå til [supabase.com](https://supabase.com), logg inn med GitHub og klikk **New project**. Velg en region nær deg (f.eks. *Stockholm* eller *Frankfurt*), gi prosjektet et navn og et databasepassord. Gratisplanen holder i massevis.
+2. Når prosjektet er klart: åpne **SQL Editor → New query**.
+3. Åpne [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql), og **bytt ut admin-passordet** på linjen med `bytt-meg-ut-julenisse` til noe hemmelig (minst 8 tegn).
+4. Lim inn hele filen i SQL-editoren og klikk **Run**. Den lager tabeller, sikkerhetsregler (RLS), funksjoner og slår på Realtime.
+5. Hent nøklene: klikk **Connect** øverst (eller **Project Settings → API**) og kopier
+   - **Project URL** → `VITE_SUPABASE_URL`
+   - **Publishable key** (`sb_publishable_…`) → `VITE_SUPABASE_PUBLISHABLE_KEY`
+
+   Har prosjektet ditt bare den eldre **anon**-nøkkelen, fungerer den også i samme variabel (eller som `VITE_SUPABASE_ANON_KEY`).
+
+   Den offentlige nøkkelen er trygg å ha i nettleseren: gjestene kan bare lese data, og alle endringer går gjennom databasefunksjoner som validerer input, og admin-funksjonene krever admin-nøkkelen. Bruk **aldri** secret-nøkkelen (`sb_secret_…` / `service_role`) i appen.
+
+> Glemte du å bytte admin-passordet? Kjør `update public.app_secret set admin_key = 'nytt-hemmelig-passord';` i SQL-editoren. Enheter som var logget inn med det gamle passordet blir bedt om å logge inn på nytt.
+
+### 2. Kjør lokalt (valgfritt)
+
+```bash
+npm install
+cp .env.example .env   # fyll inn verdiene fra Supabase
+npm run dev
+```
+
+- Gjestevisning: <http://localhost:5173>
+- Adminvisning: trykk tre ganger på tittelen og skriv inn passordet (eller åpne <http://localhost:5173/?admin=ditt-passord>)
+
+### 3. Vercel
+
+1. Gå til [vercel.com](https://vercel.com), logg inn med GitHub og klikk **Add New… → Project**.
+2. Importer `beertasting`-repoet. Vercel gjenkjenner Vite automatisk (build: `npm run build`, output: `dist`).
+3. Under **Environment Variables** legger du inn `VITE_SUPABASE_URL` og `VITE_SUPABASE_PUBLISHABLE_KEY`.
+4. Klikk **Deploy**. Du får en adresse som `https://beertasting-xxx.vercel.app`.
+
+Endrer du miljøvariabler senere må du deploye på nytt (**Deployments → … → Redeploy**), siden Vite bygger dem inn ved build.
+
+### 4. På julebordet
+
+1. Åpne appen på mobilen din, trykk tre ganger på tittelen «Juleølsmaking» og logg inn med admin-passordet. Du forblir innlogget på den mobilen.
+2. Legg inn ølene (navn, bryggeri, stil, %), sorter dem i serveringsrekkefølge og velg om det skal være blindsmaking.
+3. La gjestene skanne QR-koden. De dukker opp under «Deltakere».
+4. Trykk **Start smakingen**. For hver øl: vent til alle har ratet, **Avslør øl og snitt**, så **Neste øl**.
+5. Etter siste øl: **Til kåringene**, og trykk **Avslør neste kåring** for hver pris. 🥁
+
+Tips: Test hele flyten kvelden før med et par faner, og trykk **Nullstill alt (behold øl)** etterpå. Ha en papirliste i bakhånd i tilfelle wifi svikter.
+
+## Start på nytt
+
+- Fra appen: **Flere valg og nullstilling** nederst i adminvisningen.
+- Hele databasen: kjør [`supabase/reset.sql`](supabase/reset.sql) og deretter `0001_init.sql` på nytt.
+
+## Utvikling
+
+```bash
+npm run dev        # utviklingsserver
+npm run build      # typesjekk + produksjonsbygg
+npm test           # enhetstester for kåringslogikken (Vitest)
+npm run lint       # oxlint
+```
+
+### Struktur
+
+```
+supabase/
+  migrations/0001_init.sql   tabeller, RLS, realtime og RPC-funksjoner
+  reset.sql                  sletter alt
+src/
+  api/                       TanStack Query: spørringer, realtime-sync og mutasjoner (RPC)
+  components/                Button (CVA), Card, Die, DiceRating, BeerHero, Layout, Snowfall
+  features/participant/      Join, Lobby, Tasting
+  features/admin/            AdminView, paneler for lobby/smaking/kåring, øl-editor
+  features/results/          Prisutdeling og totalliste
+  lib/awards.ts              ren kåringslogikk (+ tester)
+```
+
+### Sikkerhetsmodell
+
+Det finnes ingen innlogging. Tabellene er skrivebeskyttet for den offentlige nøkkelen (RLS med kun `select`), og all skriving skjer via `SECURITY DEFINER`-funksjoner:
+
+- `join_session` og `submit_rating` er åpne, men validerer navn, terningkast 1–6, kommentarlengde, og at man bare kan rate ølen som er aktiv akkurat nå.
+- `admin_*` sjekker passordet mot `app_secret`, en tabell den offentlige nøkkelen ikke kan lese. Innloggingsvinduet spør databasen (`admin_check`) om passordet stemmer, så appen kjenner aldri det riktige passordet. Et godkjent passord lagres i `localStorage` på den enheten for å holde deg innlogget.
+- Reserve: lenken `?admin=<passord>` virker fortsatt. Passordet flyttes da til `localStorage` og fjernes fra adresselinjen, så det ikke deles ved et uhell.
+
+Blindsmaking skjules i grensesnittet. En nysgjerrig gjest med utviklerverktøy kan i teori lese ølnavnene fra API-et, men det er et akseptabelt kompromiss for et julebord.
