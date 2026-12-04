@@ -141,6 +141,10 @@ export const useAdminActions = (adminKey: string) => {
       queryKeys.decoys,
       queryKeys.guesses,
     ]),
+    nudge: useRpcMutation(
+      (participantIds: string[]) => callRpc<number>('admin_nudge', { ...key, p_participant_ids: participantIds }),
+      [queryKeys.nudges],
+    ),
     removeParticipant: useRpcMutation(
       (id: string) => callRpc('admin_remove_participant', { ...key, p_id: id }),
       [queryKeys.participants, queryKeys.ratings, queryKeys.guesses],

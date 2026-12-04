@@ -6,11 +6,14 @@ import { Avatar } from '../../components/Avatar'
 import { BeerHero } from '../../components/BeerHero'
 import { Button } from '../../components/Button'
 import { Card, Eyebrow } from '../../components/Card'
+import { BellIcon } from '../../components/BellIcon'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorText } from '../../components/Layout'
 import { computeAwards } from '../../lib/awards'
 import { summarizeBeerGuesses } from '../../lib/guesses'
+import { computeProgress, needsReminder } from '../../lib/nudges'
 import { cn } from '../../lib/cn'
-import { formatScore } from '../../lib/format'
+import { formatScore, joinNames } from '../../lib/format'
 import { BeerEditor } from './BeerEditor'
 import { DecoyEditor } from './DecoyEditor'
 
@@ -141,7 +144,11 @@ const ParticipantsCard = ({ data, actions }: PanelProps) => (
 
 // ------------------------------------------------------------------ tasting
 
+type TastingStep = 'reveal' | 'next'
+
 export const AdminTasting = ({ data, actions }: PanelProps) => {
+  // Step waiting for confirmation because not everyone has rated yet.
+  const [unconfirmed, setUnconfirmed] = useState<TastingStep | null>(null)
   const beer = data.beers.find((candidate) => candidate.id === data.session.current_beer_id)
   if (!beer) return <Card>Fant ikke nåværende øl.</Card>
 
@@ -154,7 +161,15 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
     ? beerRatings.reduce((sum, rating) => sum + rating.score, 0) / beerRatings.length
     : null
   const guessSummary = summarizeBeerGuesses(beer.id, data.guesses)
+  const missing = data.participants.filter((participant) => !ratedIds.has(participant.id))
+  const progress = computeProgress(data.participants, data.ratings, beer.id)
+  const toRemind = progress.filter(needsReminder)
   const pending = actions.stepBeer.isPending || actions.revealBeer.isPending
+
+  const run = (step: TastingStep) => (step === 'reveal' ? actions.revealBeer.mutate() : actions.stepBeer.mutate(1))
+  /** Asks first when someone still hasn't rated this beer. */
+  const guarded = (step: TastingStep) => (missing.length > 0 ? setUnconfirmed(step) : run(step))
+  const nextLabel = isLast ? 'Til kåringene' : 'Neste øl'
   const error = actions.stepBeer.error ?? actions.revealBeer.error
 
   return (
@@ -183,30 +198,44 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
           </p>
         </div>
         <ul className="mt-3 grid grid-cols-2 gap-2">
-          {data.participants.map((participant) => {
-            const done = ratedIds.has(participant.id)
-            return (
-              <li
-                key={participant.id}
-                className={cn(
-                  'flex items-center gap-2 rounded-xl px-3 py-2 text-sm',
-                  done ? 'bg-pine-700 text-snow' : 'bg-white/3 text-pine-300',
-                )}
-              >
-                <Avatar participant={participant} size="sm" className={done ? undefined : 'opacity-50 grayscale'} />
-                <span className="min-w-0 flex-1 truncate">{participant.name}</span>
-                {done ? (
-                  <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 shrink-0 fill-none stroke-gold-400" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m3.5 8.5 3 3 6-7" />
-                  </svg>
-                ) : (
-                  <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-pine-300/50" />
-                )}
-                <span className="sr-only">{done ? 'har ratet' : 'venter'}</span>
-              </li>
-            )
-          })}
+          {progress.map(({ participant, rated, noted }) => (
+            <li
+              key={participant.id}
+              className={cn(
+                'flex items-center gap-2 rounded-xl px-3 py-2 text-sm',
+                rated ? 'bg-pine-700 text-snow' : 'bg-white/3 text-pine-300',
+              )}
+            >
+              <Avatar participant={participant} size="sm" className={rated ? undefined : 'opacity-50 grayscale'} />
+              <span className="min-w-0 flex-1 truncate">{participant.name}</span>
+              <StatusIcon kind="dice" done={rated} />
+              <StatusIcon kind="note" done={noted} />
+              <span className="sr-only">
+                {rated ? 'har ratet' : 'mangler terningkast'}, {noted ? 'har beskrivelse' : 'mangler beskrivelse'}
+              </span>
+            </li>
+          ))}
         </ul>
+        <p className="mt-2 flex items-center gap-3 text-xs text-pine-300" aria-hidden="true">
+          <span className="flex items-center gap-1"><StatusIcon kind="dice" done /> terningkast</span>
+          <span className="flex items-center gap-1"><StatusIcon kind="note" done /> beskrivelse/stikkord</span>
+        </p>
+        {toRemind.length > 0 && (
+          <div className="mt-3">
+            <Button
+              variant="secondary"
+              fullWidth
+              disabled={actions.nudge.isPending}
+              onClick={() => actions.nudge.mutate(toRemind.map((entry) => entry.participant.id))}
+            >
+              <BellIcon className="size-4" /> Send påminnelse til {toRemind.length}
+            </Button>
+            <p className="mt-1.5 min-h-4 text-center text-xs text-gold-300" role="status">
+              {actions.nudge.isSuccess && !actions.nudge.isPending && 'Påminnelse sendt'}
+            </p>
+            <ErrorText error={actions.nudge.error} />
+          </div>
+        )}
         {data.session.blind && (
           <p className="mt-3 text-sm text-pine-300">
             Gjett ølen: {guessSummary.total} av {data.participants.length} har gjettet
@@ -220,7 +249,7 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
       <Card className="sticky bottom-3 z-10 flex flex-col gap-2 bg-pine-800/95">
         <ErrorText error={error} />
         {!beer.revealed && (
-          <Button variant={everyoneRated ? 'primary' : 'secondary'} size="lg" fullWidth disabled={pending} onClick={() => actions.revealBeer.mutate()}>
+          <Button variant={everyoneRated ? 'primary' : 'secondary'} size="lg" fullWidth disabled={pending} onClick={() => guarded('reveal')}>
             {data.session.blind ? 'Avslør øl og snitt' : 'Vis snitt'}
           </Button>
         )}
@@ -233,12 +262,41 @@ export const AdminTasting = ({ data, actions }: PanelProps) => {
             fullWidth
             variant={beer.revealed || !data.session.blind ? 'primary' : 'secondary'}
             disabled={pending}
-            onClick={() => actions.stepBeer.mutate(1)}
+            onClick={() => guarded('next')}
           >
             {isLast ? 'Til kåringene' : 'Neste øl →'}
           </Button>
         </div>
       </Card>
+      <ConfirmDialog
+        open={unconfirmed !== null && missing.length > 0}
+        onOpenChange={(open) => !open && setUnconfirmed(null)}
+        title={`${missing.length} har ikke ratet ennå`}
+        description={`${joinNames(missing.map((participant) => participant.name))} har ikke gitt terningkast på ${beer.name}.`}
+        confirmLabel={unconfirmed === 'reveal' ? 'Avslør likevel' : `${nextLabel} likevel`}
+        onConfirm={() => unconfirmed && run(unconfirmed)}
+      >
+        <ul className="mt-4 flex flex-wrap gap-2" aria-hidden="true">
+          {missing.map((participant) => (
+            <li key={participant.id} className="flex items-center gap-2 rounded-full bg-pine-950/50 py-1 pr-3 pl-1 text-sm">
+              <Avatar participant={participant} size="sm" />
+              {participant.name}
+            </li>
+          ))}
+        </ul>
+        <Button
+          variant="ghost"
+          fullWidth
+          className="mt-4 text-gold-300"
+          disabled={actions.nudge.isPending}
+          onClick={() => {
+            actions.nudge.mutate(missing.map((participant) => participant.id))
+            setUnconfirmed(null)
+          }}
+        >
+          <BellIcon className="size-4" /> Send påminnelse og vent
+        </Button>
+      </ConfirmDialog>
     </>
   )
 }
@@ -313,4 +371,28 @@ export const DangerZone = ({ data, actions, onLogout }: PanelProps & { onLogout:
       </Button>
     </div>
   </details>
+)
+
+/** Small done/missing marker for a guest's dice score or note. */
+const StatusIcon = ({ kind, done }: { kind: 'dice' | 'note'; done: boolean }) => (
+  <svg
+    viewBox="0 0 16 16"
+    aria-hidden="true"
+    className={cn('size-4 shrink-0 fill-none', done ? 'stroke-gold-400' : 'stroke-pine-300/40')}
+    strokeWidth="1.6"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    {kind === 'dice' ? (
+      <>
+        <rect x="2.5" y="2.5" width="11" height="11" rx="2.5" />
+        <circle cx="6" cy="6" r="0.6" className={done ? 'fill-gold-400' : 'fill-pine-300/40'} />
+        <circle cx="10" cy="10" r="0.6" className={done ? 'fill-gold-400' : 'fill-pine-300/40'} />
+      </>
+    ) : (
+      <>
+        <path d="M3 3.5h10M3 7h10M3 10.5h6" />
+      </>
+    )}
+  </svg>
 )
