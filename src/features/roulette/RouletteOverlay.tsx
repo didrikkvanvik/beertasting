@@ -228,7 +228,7 @@ const ShotScreen = ({ winner, onDone }: { winner: Participant; onDone: () => voi
         <p className="text-lg text-snow">Hjulet har talt, {winner.name}.</p>
       </div>
       <Button size="lg" className="relative mt-10 w-full max-w-xs animate-verdict [animation-delay:2000ms]" onClick={onDone}>
-        Skål!
+        Lukk
       </Button>
     </div>
   )
