@@ -6,7 +6,7 @@ En liten, mobilvennlig web-app for ølsmaking på julebord. Gjestene skanner en 
 
 ## Funksjoner
 
-- **Gjester:** bli med med navn og en valgfri selfie (frontkameraet åpnes på mobil; bildet krympes til 256×256 før opplasting), (huskes i `localStorage`, så refresh eller låst skjerm gir ikke duplikater), terningkast, stikkord (Karamell, Julekrydder, Malt …) og kommentar, kan endre til neste øl starter.
+- **Gjester:** bli med med navn og en valgfri selfie (frontkameraet åpnes på mobil; bildet krympes til 256×256 før opplasting), (huskes i `localStorage`, så refresh eller låst skjerm gir ikke duplikater), terningkast, stikkord (Karamell, Julekrydder, Malt …) og kommentar, alt lagres automatisk og kan endres til neste øl starter.
 - **Admin** (skjult innlogging: trykk tre ganger raskt på navnet ditt øverst til høyre, eller på «Juleølsmaking»-tittelen, og skriv inn admin-passordet):
   - Innloggingen huskes på enheten. Trykk tre ganger på «Admin»-merket (eller bruk «Flere valg» nederst) for å logge ut.
   - Legg inn, rediger, sorter og slett øl direkte i appen.

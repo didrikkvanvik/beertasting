@@ -1,8 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useSubmitRatingMutation } from '../../api/mutations'
 import type { TastingData } from '../../api/queries'
 import { BeerHero } from '../../components/BeerHero'
-import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { DiceRating } from '../../components/DiceRating'
 import { TagPicker } from '../../components/TagPicker'
@@ -10,6 +9,7 @@ import { ratingTags, topTags } from '../../lib/tags'
 import { TopTags } from '../../components/TopTags'
 import { Die } from '../../components/Die'
 import { ErrorText } from '../../components/Layout'
+import { cn } from '../../lib/cn'
 import { formatScore } from '../../lib/format'
 import { useCountUpWhen } from '../../lib/useCountUp'
 import type { Beer, Participant, Rating } from '../../lib/types'
@@ -88,26 +88,70 @@ interface RatingFormProps {
   existing: Rating | undefined
 }
 
+/** How long to wait after the last keystroke before saving the comment. */
+const COMMENT_SAVE_DELAY_MS = 800
+
+/**
+ * Dice score, comment and tags for the current beer. Everything saves on its own:
+ * dice and tags right away, the comment shortly after you stop typing.
+ */
 const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
   const [score, setScore] = useState<number | null>(existing?.score ?? null)
   const [comment, setComment] = useState(existing?.comment ?? '')
-  const savedTags = existing ? ratingTags(existing) : []
-  const [tags, setTags] = useState<string[]>([...savedTags])
+  const [tags, setTags] = useState<string[]>(() => [...(existing ? ratingTags(existing) : [])])
   const submit = useSubmitRatingMutation()
+  const { mutate } = submit
 
-  const tagsChanged = tags.length !== savedTags.length || tags.some((tag) => !savedTags.includes(tag))
-  const isDirty = score !== (existing?.score ?? null) || comment.trim() !== (existing?.comment ?? '') || tagsChanged
+  const savedTags = existing ? ratingTags(existing) : []
+  const isDirty =
+    score !== (existing?.score ?? null) ||
+    comment.trim() !== (existing?.comment ?? '') ||
+    tags.length !== savedTags.length ||
+    tags.some((tag) => !savedTags.includes(tag))
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (score === null) return
-    submit.mutate({ participantId, beerId: beer.id, score, comment: comment.trim(), tags })
+  const save = (next: { score?: number | null; comment?: string; tags?: string[] }) => {
+    const nextScore = next.score === undefined ? score : next.score
+    if (nextScore === null) return
+    mutate({
+      participantId,
+      beerId: beer.id,
+      score: nextScore,
+      comment: (next.comment ?? comment).trim(),
+      tags: next.tags ?? tags,
+    })
   }
+
+  // Save the comment once typing pauses. Only the comment drives this timer;
+  // dice and tags save directly from their handlers.
+  const savedComment = existing?.comment ?? ''
+  useEffect(() => {
+    if (score === null || comment.trim() === savedComment) return
+    const timer = window.setTimeout(
+      () => mutate({ participantId, beerId: beer.id, score, comment: comment.trim(), tags }),
+      COMMENT_SAVE_DELAY_MS,
+    )
+    return () => window.clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only restart the timer when the comment changes
+  }, [comment])
+
+  const status = submit.isPending
+    ? 'Lagrer …'
+    : score === null
+      ? 'Velg et terningkast, så lagres alt automatisk.'
+      : existing && !isDirty
+        ? 'Lagret. Du kan endre helt til neste øl starter.'
+        : ''
 
   return (
     <Card>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <DiceRating value={score} onChange={setScore} disabled={submit.isPending} />
+      <form onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-4">
+        <DiceRating
+          value={score}
+          onChange={(value) => {
+            setScore(value)
+            save({ score: value })
+          }}
+        />
 
         <div className="flex flex-col gap-2">
           <label htmlFor="rating-comment" className="text-sm font-medium text-pine-300">
@@ -117,6 +161,9 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
             id="rating-comment"
             value={comment}
             onChange={(event) => setComment(event.target.value)}
+            onBlur={() => {
+              if (comment.trim() !== savedComment) save({})
+            }}
             maxLength={COMMENT_MAX}
             rows={3}
             placeholder="Noe mer? Lukt, ettersmak, første tanke …"
@@ -128,26 +175,31 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
           </p>
         </div>
 
-        <TagPicker value={tags} onChange={setTags} disabled={submit.isPending} variant="scroll" />
+        <TagPicker
+          value={tags}
+          onChange={(next) => {
+            setTags(next)
+            save({ tags: next })
+          }}
+          variant="scroll"
+        />
 
         <ErrorText error={submit.error} />
 
-        <Button
-          type="submit"
-          size="lg"
-          fullWidth
-          variant={existing && !isDirty ? 'secondary' : 'primary'}
-          disabled={score === null || submit.isPending || !isDirty}
-          className="disabled:opacity-60"
+        <p
+          role="status"
+          className={cn(
+            'flex min-h-5 items-center justify-center gap-1.5 text-center text-sm',
+            score === null ? 'text-pine-300' : 'text-gold-300',
+          )}
         >
-          {submit.isPending ? 'Lagrer …' : existing ? (isDirty ? 'Oppdater terningkast' : 'Lagret') : 'Lagre terningkast'}
-        </Button>
-
-        {existing && !isDirty && (
-          <p className="text-center text-sm text-gold-300" role="status">
-            <span aria-hidden="true">✓ </span>Lagret! Du kan endre helt til neste øl starter.
-          </p>
-        )}
+          {existing && !isDirty && !submit.isPending && (
+            <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 animate-pop fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m3.5 8.5 3 3 6-7" />
+            </svg>
+          )}
+          {status}
+        </p>
       </form>
     </Card>
   )
