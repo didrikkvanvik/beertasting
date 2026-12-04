@@ -34,6 +34,8 @@
   --animate-pop-in: pop-in 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   --animate-nudge-in: nudge-in 650ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   --animate-ring: ring 900ms ease-in-out 300ms 3 both;
+  --animate-meet-left: meet-left 900ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+  --animate-meet-right: meet-right 900ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
   --animate-verdict: verdict 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 
   @keyframes pop {
@@ -86,6 +88,14 @@
   @keyframes nudge-in {
     0% { opacity: 0; transform: translateY(-130%); }
     100% { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes meet-left {
+    0% { opacity: 0; transform: translateX(-48px) rotate(-8deg); }
+    100% { opacity: 1; transform: translateX(0) rotate(0); }
+  }
+  @keyframes meet-right {
+    0% { opacity: 0; transform: translateX(48px) rotate(8deg); }
+    100% { opacity: 1; transform: translateX(0) rotate(0); }
   }
   @keyframes ring {
     0%, 100% { transform: rotate(0); }

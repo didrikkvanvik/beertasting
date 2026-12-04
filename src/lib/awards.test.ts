@@ -88,3 +88,14 @@ describe('computeAwards', () => {
     expect(computeAwards(beers, people, [])).toEqual([])
   })
 })
+
+describe('taste twins award', () => {
+  it('names the two guests who rated most alike', () => {
+    // kari vs per: gaps 0, 1, 1 → most alike pair.
+    expect(byId('taste-twins')).toMatchObject({ winners: ['Kari', 'Per'], score: 87, scoreDecimals: 0 })
+  })
+
+  it('is left out with only two guests', () => {
+    expect(computeAwards(beers, people.slice(0, 2), ratings).some((award) => award.id === 'taste-twins')).toBe(false)
+  })
+})
