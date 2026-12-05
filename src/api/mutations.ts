@@ -63,6 +63,9 @@ export const useSetAvatarMutation = () =>
     [queryKeys.participants],
   )
 
+/** The message submit_rating (migration 0008) raises for a beer that is already revealed. */
+export const RATING_LOCKED_MESSAGE = 'Ølen er avslørt, vurderingen er låst'
+
 export interface SubmitRatingVars {
   participantId: string
   beerId: string
@@ -82,7 +85,8 @@ export const useSubmitRatingMutation = () =>
         // Only sent when used, so ratings still work before migration 0004 is run.
         ...(tags.length > 0 ? { p_tags: tags } : {}),
       }),
-    [queryKeys.ratings],
+    // Beers too: a refusal after reveal must flip this phone to the locked view right away.
+    [queryKeys.ratings, queryKeys.beers],
     'submit-rating',
   )
 
