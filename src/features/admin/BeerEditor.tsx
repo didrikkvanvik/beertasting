@@ -13,10 +13,16 @@ import { usePhoto } from '../../lib/usePhoto'
 interface BeerEditorProps {
   beers: Beer[]
   actions: AdminActions
+  /**
+   * Beers up to and including this position can't be moved or deleted: they have been
+   * (or are being) tasted, and moving them would renumber «Øl #N» or end the tasting.
+   * 0 in the lobby, the current beer's position during tasting.
+   */
+  lockedThrough?: number
 }
 
 /** Add, edit, reorder and delete the evening's beers. */
-export const BeerEditor = ({ beers, actions }: BeerEditorProps) => {
+export const BeerEditor = ({ beers, actions, lockedThrough = 0 }: BeerEditorProps) => {
   const [editingId, setEditingId] = useState<string | null>(null)
   const error = actions.deleteBeer.error ?? actions.moveBeer.error
 
@@ -25,7 +31,11 @@ export const BeerEditor = ({ beers, actions }: BeerEditorProps) => {
       <h2 id="beer-editor-title" className="text-base font-semibold">
         Kveldens øl <span className="text-pine-300">({beers.length})</span>
       </h2>
-      <p className="mt-1 text-sm text-pine-300">Rekkefølgen her er serveringsrekkefølgen.</p>
+      <p className="mt-1 text-sm text-pine-300">
+        {lockedThrough > 0
+          ? 'Smakte øl og ølen i glasset nå er låst. Du kan fortsatt rette navn og legge til øl.'
+          : 'Rekkefølgen her er serveringsrekkefølgen.'}
+      </p>
 
       {beers.length > 0 && (
         <ol className="mt-4 flex flex-col gap-2">
@@ -50,7 +60,7 @@ export const BeerEditor = ({ beers, actions }: BeerEditorProps) => {
                   variant="ghost"
                   size="icon" className="size-9"
                   aria-label={`Flytt ${beer.name} opp`}
-                  disabled={index === 0 || actions.moveBeer.isPending}
+                  disabled={index === 0 || beer.position <= lockedThrough + 1 || actions.moveBeer.isPending}
                   onClick={() => actions.moveBeer.mutate({ id: beer.id, direction: -1 })}
                 >
                   ↑
@@ -59,7 +69,7 @@ export const BeerEditor = ({ beers, actions }: BeerEditorProps) => {
                   variant="ghost"
                   size="icon" className="size-9"
                   aria-label={`Flytt ${beer.name} ned`}
-                  disabled={index === beers.length - 1 || actions.moveBeer.isPending}
+                  disabled={index === beers.length - 1 || beer.position <= lockedThrough || actions.moveBeer.isPending}
                   onClick={() => actions.moveBeer.mutate({ id: beer.id, direction: 1 })}
                 >
                   ↓
@@ -71,6 +81,7 @@ export const BeerEditor = ({ beers, actions }: BeerEditorProps) => {
                   variant="ghost"
                   size="icon" aria-label={`Slett ${beer.name}`}
                   className="size-9 hover:text-berry-400"
+                  disabled={beer.position <= lockedThrough}
                   onClick={() => {
                     if (window.confirm(`Slette «${beer.name}»? Eventuelle terningkast for den slettes også.`)) {
                       actions.deleteBeer.mutate(beer.id)

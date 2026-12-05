@@ -20,10 +20,14 @@ export const JoinScreen = ({ onJoined, participants = [] }: JoinScreenProps) => 
   const join = useJoinMutation()
   const photo = usePhoto()
   const trimmed = name.trim()
+  // Two guests with the same name are impossible to tell apart on the wheel and in the awards.
+  const nameTaken = participants.some(
+    (participant) => participant.name.trim().toLocaleLowerCase('nb') === trimmed.toLocaleLowerCase('nb'),
+  )
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!trimmed || !photo.photo) return
+    if (!trimmed || nameTaken || !photo.photo) return
     join.mutate({ name: trimmed, photo: photo.photo }, { onSuccess: onJoined })
   }
 
@@ -62,11 +66,18 @@ export const JoinScreen = ({ onJoined, participants = [] }: JoinScreenProps) => 
               enterKeyHint="go"
               required
               placeholder="Navnet ditt"
+              aria-describedby={nameTaken ? 'participant-name-taken' : undefined}
               className="h-14 rounded-xl border border-white/10 bg-pine-950/60 px-4 text-lg text-snow placeholder:text-pine-300/60 focus:border-gold-500 focus:outline-none"
             />
+            {nameTaken && (
+              <p id="participant-name-taken" className="text-sm text-gold-300">
+                Noen heter allerede {trimmed}. Er det deg, trykk på deg selv under «Allerede med?». Ellers legg til
+                etternavn eller forbokstav.
+              </p>
+            )}
           </div>
           <ErrorText error={join.error} />
-          <Button type="submit" size="lg" fullWidth disabled={!trimmed || !photo.photo || join.isPending || photo.isProcessing}>
+          <Button type="submit" size="lg" fullWidth disabled={!trimmed || nameTaken || !photo.photo || join.isPending || photo.isProcessing}>
             {join.isPending ? 'Blir med …' : photo.photo ? 'Bli med' : 'Ta en selfie for å bli med'}
           </Button>
         </form>
