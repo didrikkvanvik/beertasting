@@ -8,10 +8,9 @@ import { TagPicker } from '../../components/TagPicker'
 import { ratingTags, tagLabel, topTags } from '../../lib/tags'
 import { TopTags } from '../../components/TopTags'
 import { Die } from '../../components/Die'
+import { LandedScore, RollingDie } from '../../components/RollingDie'
 import { ErrorText } from '../../components/Layout'
 import { cn } from '../../lib/cn'
-import { formatScore } from '../../lib/format'
-import { useCountUpWhen } from '../../lib/useCountUp'
 import type { Beer, Participant, Rating } from '../../lib/types'
 import { GuessCard } from './GuessCard'
 import { GuessVerdict } from './GuessVerdict'
@@ -69,12 +68,7 @@ export const TastingScreen = ({ data, me, canGuess = true }: TastingScreenProps)
       <Card className="pt-6">
         <BeerHero beer={beer} total={data.beers.length} hidden={data.session.blind && !beer.revealed} />
         {beer.revealed && average !== null && (
-          <div className="mt-5 flex items-center justify-center gap-3 rounded-xl bg-gold-500/10 px-4 py-3 animate-rise [animation-delay:500ms]">
-            <Die value={Math.round(average)} tone="gold" className="size-9" />
-            <p className="text-gold-300">
-              Gjengens snitt: <strong className="font-display text-xl tabular-nums"><RevealedAverage value={average} /></strong>
-            </p>
-          </div>
+          <RevealedAverage key={beer.id} value={average} />
         )}
         {beer.revealed && beerTags.length > 0 && (
           <div className="mt-4 text-center">
@@ -309,12 +303,18 @@ export const LockedRating = ({ rating }: { rating: Rating | undefined }) => {
   )
 }
 
-/** The group average counts up once the beer is revealed (after the name flips in). */
+/** After the name flips in, a die is thrown and lands on the group average, which then counts up. */
 const RevealedAverage = ({ value }: { value: number }) => {
-  const [started, setStarted] = useState(false)
-  useEffect(() => {
-    const timer = window.setTimeout(() => setStarted(true), 500)
-    return () => window.clearTimeout(timer)
-  }, [])
-  return <>{formatScore(useCountUpWhen(value, started, 1000))}</>
+  const [landed, setLanded] = useState(false)
+  return (
+    <div className="mt-5 flex items-center justify-center gap-3 rounded-xl bg-gold-500/10 px-4 py-3 animate-rise [animation-delay:500ms]">
+      <RollingDie value={value} delayMs={600} tone="gold" className="size-9" onLand={() => setLanded(true)} />
+      <p className="text-gold-300">
+        Gjengens snitt:{' '}
+        <strong className="font-display text-xl">
+          <LandedScore value={value} landed={landed} />
+        </strong>
+      </p>
+    </div>
+  )
 }
