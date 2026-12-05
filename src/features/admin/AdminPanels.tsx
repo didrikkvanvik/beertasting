@@ -9,12 +9,13 @@ import { Card, Eyebrow } from '../../components/Card'
 import { BellIcon } from '../../components/BellIcon'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorText } from '../../components/Layout'
+import { LandedScore, RollingDie } from '../../components/RollingDie'
 import { computeAwards } from '../../lib/awards'
 import { summarizeBeerGuesses } from '../../lib/guesses'
 import { computeProgress, needsReminder } from '../../lib/nudges'
 import type { RouletteState } from '../roulette/RouletteOverlay'
 import { cn } from '../../lib/cn'
-import { formatScore, joinNames } from '../../lib/format'
+import { joinNames } from '../../lib/format'
 
 interface PanelProps {
   data: TastingData
@@ -207,9 +208,11 @@ export const AdminTasting = ({
           {data.session.blind && !beer.revealed ? (
             <span className="rounded-full bg-berry-500/20 px-3 py-1 text-berry-400">Skjult for gjestene</span>
           ) : (
-            <span className="rounded-full bg-gold-500/15 px-3 py-1 text-gold-300">
-              {beer.revealed && average !== null ? `Avslørt · snitt ${formatScore(average)}` : 'Synlig for gjestene'}
-            </span>
+            beer.revealed && average !== null ? (
+              <AdminRevealedAverage key={beer.id} value={average} />
+            ) : (
+              <span className="rounded-full bg-gold-500/15 px-3 py-1 text-gold-300">Synlig for gjestene</span>
+            )
           )}
         </p>
       </Card>
@@ -487,3 +490,16 @@ const StatusIcon = ({ kind, done }: { kind: 'dice' | 'note'; done: boolean }) =>
     )}
   </svg>
 )
+
+/** The «Avslørt» pill: a small die rolls in and lands on the average, same as on the guests' phones. */
+const AdminRevealedAverage = ({ value }: { value: number }) => {
+  const [landed, setLanded] = useState(false)
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full bg-gold-500/15 py-1 pr-3 pl-1.5 text-gold-300">
+      <RollingDie value={value} delayMs={200} tone="gold" className="size-6" onLand={() => setLanded(true)} />
+      <span>
+        Avslørt · snitt <LandedScore value={value} landed={landed} />
+      </span>
+    </span>
+  )
+}
