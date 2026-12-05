@@ -14,7 +14,7 @@ interface JoinScreenProps {
   participants?: readonly Participant[]
 }
 
-/** First screen for guests: take a selfie, type your name and you're in. */
+/** First screen for guests: type your name (selfie optional) and you're in. */
 export const JoinScreen = ({ onJoined, participants = [] }: JoinScreenProps) => {
   const [name, setName] = useState('')
   const join = useJoinMutation()
@@ -27,7 +27,7 @@ export const JoinScreen = ({ onJoined, participants = [] }: JoinScreenProps) => 
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!trimmed || nameTaken || !photo.photo) return
+    if (!trimmed || nameTaken) return
     join.mutate({ name: trimmed, photo: photo.photo }, { onSuccess: onJoined })
   }
 
@@ -47,7 +47,7 @@ export const JoinScreen = ({ onJoined, participants = [] }: JoinScreenProps) => 
             previewUrl={photo.previewUrl}
             onPick={(file) => void photo.pick(file)}
             busy={photo.isProcessing}
-            label={photo.previewUrl ? 'Ta nytt bilde' : 'Ta en selfie'}
+            label={photo.previewUrl ? 'Ta nytt bilde' : 'Ta en selfie (valgfritt)'}
           />
           <ErrorText error={photo.error} />
           <div className="flex flex-col gap-2">
@@ -77,8 +77,8 @@ export const JoinScreen = ({ onJoined, participants = [] }: JoinScreenProps) => 
             )}
           </div>
           <ErrorText error={join.error} />
-          <Button type="submit" size="lg" fullWidth disabled={!trimmed || nameTaken || !photo.photo || join.isPending || photo.isProcessing}>
-            {join.isPending ? 'Blir med …' : photo.photo ? 'Bli med' : 'Ta en selfie for å bli med'}
+          <Button type="submit" size="lg" fullWidth disabled={!trimmed || nameTaken || join.isPending || photo.isProcessing}>
+            {join.isPending ? 'Blir med …' : 'Bli med'}
           </Button>
         </form>
       </Card>
