@@ -5,7 +5,7 @@ import { BeerHero } from '../../components/BeerHero'
 import { Card } from '../../components/Card'
 import { DiceRating } from '../../components/DiceRating'
 import { TagPicker } from '../../components/TagPicker'
-import { ratingTags, topTags } from '../../lib/tags'
+import { ratingTags, tagLabel, topTags } from '../../lib/tags'
 import { TopTags } from '../../components/TopTags'
 import { Die } from '../../components/Die'
 import { ErrorText } from '../../components/Layout'
@@ -88,8 +88,12 @@ export const TastingScreen = ({ data, me, canGuess = true }: TastingScreenProps)
         <GuessVerdict key={`verdict-${beer.id}`} beer={beer} options={guessOptions} guesses={data.guesses} participantId={me.id} />
       )}
 
-      {/* Remount the form for every new beer so it starts empty. */}
-      <RatingForm key={beer.id} beer={beer} participantId={me.id} existing={myRating} />
+      {/* Once revealed, the rating is final. Remount the form for every new beer so it starts empty. */}
+      {beer.revealed ? (
+        <LockedRating rating={myRating} />
+      ) : (
+        <RatingForm key={beer.id} beer={beer} participantId={me.id} existing={myRating} />
+      )}
 
       {canGuess && data.session.blind && data.beers.length > 1 && (
         <GuessCard key={`guess-${beer.id}`} beer={beer} options={guessOptions} guesses={data.guesses} participantId={me.id} />
@@ -180,7 +184,7 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
     : score === null
       ? 'Velg et terningkast, så lagres alt automatisk.'
       : existing && !isDirty
-        ? 'Lagret. Du kan endre helt til neste øl starter.'
+        ? 'Lagret. Du kan endre helt til ølen avsløres.'
         : ''
 
   return (
@@ -242,6 +246,61 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
           {status}
         </p>
       </form>
+    </Card>
+  )
+}
+
+/**
+ * Your rating for a revealed beer, read-only. The admin's reveal locks it so
+ * nobody can tweak their score after seeing the answer and the group average.
+ */
+export const LockedRating = ({ rating }: { rating: Rating | undefined }) => {
+  const tags = rating ? ratingTags(rating) : []
+
+  return (
+    <Card>
+      <section aria-labelledby="locked-rating-title" className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="locked-rating-title" className="text-sm font-medium text-snow">
+            Ditt terningkast
+          </h2>
+          <span className="flex items-center gap-1.5 rounded-full bg-white/5 px-2.5 py-1 text-xs font-medium text-pine-300">
+            <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 fill-none stroke-current" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="7" width="10" height="7" rx="1.5" />
+              <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+            </svg>
+            Låst
+          </span>
+        </div>
+
+        {rating ? (
+          <>
+            <div className="flex items-center gap-3">
+              <Die value={rating.score} tone="gold" className="size-12" />
+              <p className="font-display text-2xl text-gold-300">
+                <span className="sr-only">Terningkast </span>
+                {rating.score}
+              </p>
+            </div>
+            {rating.comment && (
+              <blockquote className="rounded-xl bg-pine-950/60 px-4 py-3 text-snow/90 italic">«{rating.comment}»</blockquote>
+            )}
+            {tags.length > 0 && (
+              <ul aria-label="Dine stikkord" className="flex flex-wrap gap-1.5">
+                {tags.map((tag) => (
+                  <li key={tag} className="rounded-full border border-white/10 bg-pine-900/60 px-3 py-1 text-[13px] font-medium text-snow">
+                    {tagLabel(tag)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <p className="text-pine-300">Du rakk ikke å gi terningkast på denne ølen.</p>
+        )}
+
+        <p className="text-center text-sm text-pine-300">Ølen er avslørt, så vurderingen kan ikke endres lenger.</p>
+      </section>
     </Card>
   )
 }
