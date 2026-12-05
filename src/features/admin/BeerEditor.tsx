@@ -4,6 +4,7 @@ import { Button } from '../../components/Button'
 import { Card } from '../../components/Card'
 import { ErrorText } from '../../components/Layout'
 import { beerPhotoUrl } from '../../lib/beerPhoto'
+import { ZoomablePhoto } from '../../components/ZoomablePhoto'
 import { cn } from '../../lib/cn'
 import { beerMeta } from '../../lib/format'
 import { BEER_PHOTO } from '../../lib/photos'
@@ -48,7 +49,12 @@ export const BeerEditor = ({ beers, actions, lockedThrough = 0 }: BeerEditorProp
               <li key={beer.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-pine-950/50 p-2 pl-3">
                 <span className="w-5 text-center font-display font-semibold text-gold-400">{beer.position}</span>
                 {beer.photo_path && (
-                  <img src={beerPhotoUrl(beer.photo_path)} alt="" className="size-11 shrink-0 rounded-lg bg-pine-900 object-cover" />
+                  <ZoomablePhoto
+                    src={beerPhotoUrl(beer.photo_path)}
+                    alt={`Bilde av ${beer.name}`}
+                    className="shrink-0 rounded-lg"
+                    imgClassName="size-11 rounded-lg bg-pine-900 object-cover"
+                  />
                 )}
                 <span className="min-w-0 flex-1 basis-40">
                   <span className="block font-semibold break-words">{beer.name}</span>

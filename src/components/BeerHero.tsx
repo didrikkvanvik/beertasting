@@ -2,6 +2,7 @@ import { beerPhotoUrl } from '../lib/beerPhoto'
 import { beerMeta } from '../lib/format'
 import type { Beer } from '../lib/types'
 import { Eyebrow } from './Card'
+import { ZoomablePhoto } from './ZoomablePhoto'
 
 interface BeerHeroProps {
   beer: Beer
@@ -46,10 +47,11 @@ export const BeerHero = ({ beer, total, hidden }: BeerHeroProps) => {
           {/* A soft gold flash behind the name as it flips into view. */}
           <span aria-hidden="true" className="pointer-events-none absolute inset-x-6 -inset-y-4 animate-glow rounded-full bg-gold-400/25 blur-2xl" />
           {beer.photo_path && (
-            <img
+            <ZoomablePhoto
               src={beerPhotoUrl(beer.photo_path)}
               alt={`Bilde av ${beer.name}`}
-              className="relative mx-auto mb-4 max-h-56 w-auto max-w-[70%] animate-rise rounded-2xl object-contain shadow-2xl ring-1 ring-gold-400/30"
+              className="relative mx-auto mb-4 w-fit max-w-[70%] animate-rise"
+              imgClassName="max-h-56 w-auto rounded-2xl object-contain shadow-2xl ring-1 ring-gold-400/30"
             />
           )}
           <h1 className="relative origin-bottom animate-flip-in font-display text-4xl leading-[1.1] font-semibold tracking-tight text-balance">
