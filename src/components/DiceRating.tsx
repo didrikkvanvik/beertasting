@@ -8,18 +8,20 @@ interface DiceRatingProps {
   value: number | null
   onChange: (value: number) => void
   disabled?: boolean
+  /** Visible legend. Defaults to «Ditt terningkast». */
+  label?: string
 }
 
 /**
  * Dice score picker built on native radio inputs, so keyboard arrows and screen
  * readers work out of the box.
  */
-export const DiceRating = ({ value, onChange, disabled = false }: DiceRatingProps) => {
+export const DiceRating = ({ value, onChange, disabled = false, label = 'Ditt terningkast' }: DiceRatingProps) => {
   const name = useId()
 
   return (
     <fieldset disabled={disabled} className="min-w-0">
-      <legend className="mb-3 text-sm font-medium text-snow">Ditt terningkast</legend>
+      <legend className="mb-3 text-sm font-medium text-snow">{label}</legend>
       <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
         {[1, 2, 3, 4, 5, 6].map((score) => (
           <label

@@ -9,6 +9,9 @@ import { ResultsView } from '../results/ResultsView'
 import { RouletteOverlay } from '../roulette/RouletteOverlay'
 import { AdminLobby, AdminResults, AdminTasting, DangerZone, RouletteControls } from './AdminPanels'
 import { BeerPage } from './BeerPage'
+import { RatingsOverviewCard } from './RatingsOverviewCard'
+import { RatingsOverviewPage } from './RatingsOverviewPage'
+import { useHashPage } from '../../lib/useHashPage'
 
 interface AdminViewProps {
   data: TastingData
@@ -25,6 +28,7 @@ export const AdminView = ({ data, adminKey, onLogout, participantId, onParticipa
   const check = useAdminCheckQuery(adminKey)
   const actions = useAdminActions(adminKey)
   const [tab, setTab] = useState<Tab>('control')
+  const [ratingsOpen, setRatingsOpen] = useHashPage('vurderinger')
 
   if (check.isPending) return <CenteredMessage title="Sjekker admin-passord …" />
   if (check.data !== true) {
@@ -38,13 +42,26 @@ export const AdminView = ({ data, adminKey, onLogout, participantId, onParticipa
     )
   }
 
+  const roulette = (
+    <RouletteOverlay
+      data={data}
+      meId={participantId}
+      controls={(state) => <RouletteControls state={state} actions={actions} />}
+    />
+  )
+
+  if (ratingsOpen) {
+    return (
+      <>
+        {roulette}
+        <RatingsOverviewPage data={data} actions={actions} onBack={() => setRatingsOpen(false)} />
+      </>
+    )
+  }
+
   return (
     <>
-      <RouletteOverlay
-        data={data}
-        meId={participantId}
-        controls={(state) => <RouletteControls state={state} actions={actions} />}
-      />
+      {roulette}
       <div role="tablist" aria-label="Adminvisning" className="grid grid-cols-3 gap-1 rounded-xl bg-pine-950/60 p-1">
         <TabButton id="control" active={tab === 'control'} onSelect={setTab}>
           Styring
@@ -66,6 +83,7 @@ export const AdminView = ({ data, adminKey, onLogout, participantId, onParticipa
           <>
             {data.session.status === 'lobby' && <AdminLobby data={data} actions={actions} onOpenBeers={() => setTab('beers')} />}
             {data.session.status === 'tasting' && <AdminTasting data={data} actions={actions} adminParticipantId={participantId} />}
+            {data.session.status !== 'lobby' && <RatingsOverviewCard data={data} onOpen={() => setRatingsOpen(true)} />}
             {data.session.status === 'results' && (
               <>
                 <AdminResults data={data} actions={actions} />
