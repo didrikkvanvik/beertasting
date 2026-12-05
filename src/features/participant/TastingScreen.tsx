@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSubmitRatingMutation } from '../../api/mutations'
+import { RATING_LOCKED_MESSAGE, useSubmitRatingMutation } from '../../api/mutations'
 import type { TastingData } from '../../api/queries'
 import { BeerHero } from '../../components/BeerHero'
 import { Card } from '../../components/Card'
@@ -178,6 +178,10 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
     document.addEventListener('visibilitychange', flush)
     return () => document.removeEventListener('visibilitychange', flush)
   }, [mutate, participantId, beer.id])
+
+  // The beer was revealed before this phone noticed (it polls every few seconds):
+  // show the locked view at once instead of a red error.
+  if (submit.error?.message === RATING_LOCKED_MESSAGE) return <LockedRating rating={existing} />
 
   const status = submit.isPending
     ? 'Lagrer …'
