@@ -141,25 +141,29 @@ const RatingForm = ({ beer, participantId, existing }: RatingFormProps) => {
     })
   }
 
-  // Save the comment once typing pauses. Only the comment drives this timer;
-  // dice and tags save directly from their handlers.
   const savedComment = existing?.comment ?? ''
+  // The newest values, for timers and listeners that outlive the render that set them up.
+  const latest = useRef({ score, comment, tags, savedComment })
+  useEffect(() => {
+    latest.current = { score, comment, tags, savedComment }
+  })
+
+  // Save the comment once typing pauses. Only the comment drives this timer;
+  // dice and tags save directly from their handlers. The timer reads the newest
+  // dice and tags when it fires, so changing the dice mid-sentence isn't undone.
   useEffect(() => {
     if (score === null || comment.trim() === savedComment) return
-    const timer = window.setTimeout(
-      () => mutate({ participantId, beerId: beer.id, score, comment: comment.trim(), tags }),
-      COMMENT_SAVE_DELAY_MS,
-    )
+    const timer = window.setTimeout(() => {
+      const { score: s, comment: c, tags: t } = latest.current
+      if (s === null) return
+      mutate({ participantId, beerId: beer.id, score: s, comment: c.trim(), tags: t })
+    }, COMMENT_SAVE_DELAY_MS)
     return () => window.clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only restart the timer when the comment changes
   }, [comment])
 
   // Locking the phone or switching app right after typing must not lose the note:
   // save straight away when the page is hidden instead of waiting for the timer.
-  const latest = useRef({ score, comment, tags, savedComment })
-  useEffect(() => {
-    latest.current = { score, comment, tags, savedComment }
-  })
   useEffect(() => {
     const flush = () => {
       if (document.visibilityState !== 'hidden') return

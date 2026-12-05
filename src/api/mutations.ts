@@ -21,10 +21,16 @@ const callRpc = async <T = void>(fn: string, args: Record<string, unknown>): Pro
 const useRpcMutation = <TVars, TResult = void>(
   run: (vars: TVars) => Promise<TResult>,
   invalidate: readonly QueryKey[],
+  /**
+   * Mutations sharing a scope id run one at a time, in tap order. Without it, two quick
+   * taps on slow wifi can reach the server out of order and the older value wins.
+   */
+  scopeId?: string,
 ) => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: run,
+    ...(scopeId ? { scope: { id: scopeId } } : {}),
     onSettled: async () => {
       await Promise.all(invalidate.map((queryKey) => queryClient.invalidateQueries({ queryKey })))
     },
@@ -77,6 +83,7 @@ export const useSubmitRatingMutation = () =>
         ...(tags.length > 0 ? { p_tags: tags } : {}),
       }),
     [queryKeys.ratings],
+    'submit-rating',
   )
 
 export interface SubmitGuessVars {
@@ -94,6 +101,7 @@ export const useSubmitGuessMutation = () =>
         p_guessed_id: guessedId,
       }),
     [queryKeys.guesses],
+    'submit-guess',
   )
 
 // ---------------------------------------------------------------- admin
