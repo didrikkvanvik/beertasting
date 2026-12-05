@@ -175,6 +175,26 @@ export const useAdminActions = (adminKey: string) => {
       [queryKeys.session],
     ),
     spinRoulette: useRpcMutation(() => callRpc<string>('admin_roulette_spin', key), [queryKeys.spins]),
+    /** Fix or add a guest's rating, also after reveal (migration 0009). */
+    setRating: useRpcMutation(
+      ({ participantId, beerId, score, comment, tags }: SubmitRatingVars) =>
+        callRpc('admin_set_rating', {
+          ...key,
+          p_participant_id: participantId,
+          p_beer_id: beerId,
+          p_score: score,
+          p_comment: comment,
+          p_tags: tags,
+        }),
+      [queryKeys.ratings],
+      'admin-set-rating',
+    ),
+    deleteRating: useRpcMutation(
+      ({ participantId, beerId }: { participantId: string; beerId: string }) =>
+        callRpc('admin_delete_rating', { ...key, p_participant_id: participantId, p_beer_id: beerId }),
+      [queryKeys.ratings],
+      'admin-set-rating',
+    ),
     removeParticipant: useRpcMutation(
       (id: string) => callRpc('admin_remove_participant', { ...key, p_id: id }),
       [queryKeys.participants, queryKeys.ratings, queryKeys.guesses],
